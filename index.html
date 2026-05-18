@@ -2,741 +2,822 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
 <meta name="theme-color" content="#0a0a0f"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="Life RPG"/>
 <title>Life RPG ⚔️</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #0a0a0f; font-family: 'Segoe UI', system-ui, sans-serif; color: #e2e8f0; overscroll-behavior: none; }
-  #root { max-width: 480px; margin: 0 auto; min-height: 100vh; position: relative; }
-  button { cursor: pointer; border: none; outline: none; font-family: inherit; }
-  input, select, textarea { outline: none; font-family: inherit; }
-  ::-webkit-scrollbar { width: 3px; }
-  ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
-  @keyframes slideDown { from{opacity:0;transform:translateX(-50%) translateY(-12px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
-  input[type=range] { -webkit-appearance: none; height: 6px; border-radius: 99px; background: rgba(255,255,255,0.1); }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:#c084fc; cursor:pointer; box-shadow:0 0 6px rgba(192,132,252,0.6); }
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#0a0a0f;font-family:'Segoe UI',system-ui,sans-serif;color:#e2e8f0;min-height:100vh;overscroll-behavior:none}
+#app{max-width:480px;margin:0 auto;min-height:100vh;position:relative;overflow-x:hidden}
+button{cursor:pointer;border:none;outline:none;font-family:inherit;background:transparent}
+input,select,textarea{outline:none;font-family:inherit;color:#f1f5f9}
+textarea{resize:none}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:#333;border-radius:4px}
+input[type=range]{-webkit-appearance:none;width:100%;height:6px;border-radius:99px;background:rgba(255,255,255,0.12);cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#c084fc;box-shadow:0 0 8px rgba(192,132,252,0.6)}
+.screen{display:none;padding:14px 18px 100px;animation:fadeIn 0.2s ease}
+.screen.active{display:block}
+.flash{position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:10px 22px;border-radius:99px;font-size:14px;font-weight:700;white-space:nowrap;z-index:9999;pointer-events:none;animation:slideDown 0.3s ease;box-shadow:0 4px 24px rgba(0,0,0,0.6)}
+.flash.success{background:#14532d;border:1px solid #4ade80;color:#fff}
+.flash.error{background:#7f1d1d;border:1px solid #f87171;color:#fff}
+.card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:14px}
+.btn-primary{width:100%;padding:15px;border-radius:13px;font-size:14px;font-weight:800;background:linear-gradient(135deg,#7c3aed,#9333ea);color:#fff;box-shadow:0 4px 20px rgba(124,58,237,0.4)}
+.btn-secondary{width:100%;padding:10px;border-radius:10px;font-size:13px;font-weight:600;color:#64748b;background:transparent}
+.label{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:1.2px;font-weight:700;margin-bottom:8px}
+.input-field{width:100%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:12px 16px;color:#f1f5f9;font-size:14px}
+.back-btn{background:transparent;color:#64748b;font-size:13px;margin-bottom:16px;display:flex;align-items:center;gap:6px;padding:4px 0}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.flex{display:flex;align-items:center}
+.xp-bar-track{background:#1e1b2e;border-radius:99px;height:6px;overflow:hidden}
+.xp-bar-fill{height:100%;border-radius:99px;transition:width 0.6s ease}
+.glow-bg{position:fixed;pointer-events:none;z-index:0;border-radius:50%}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideDown{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.pulse{animation:pulse 1.5s infinite}
 </style>
 </head>
 <body>
-<div id="root"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<div id="app">
+  <div class="glow-bg" style="top:-120px;left:-80px;width:300px;height:300px;background:radial-gradient(circle,rgba(192,132,252,0.1) 0%,transparent 70%)"></div>
+  <div class="glow-bg" style="bottom:-80px;right:-60px;width:250px;height:250px;background:radial-gradient(circle,rgba(96,165,250,0.08) 0%,transparent 70%)"></div>
+  <div id="flash-container"></div>
+  <div id="header"></div>
+  <div id="content"></div>
+</div>
+
 <script>
-const { useState, useEffect, useCallback, useRef } = React;
-
-// ─── STORAGE (localStorage) ────────────────────────────────────────────────
-function lsGet(key) {
-  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch { return null; }
-}
-function lsSet(key, val) {
-  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
-}
-
-// ─── CONSTANTS ─────────────────────────────────────────────────────────────
-const CATEGORIES = {
-  treino:      { label:"Treino",      icon:"⚔️",  color:"#ff6b35" },
-  alimentacao: { label:"Alimentação", icon:"🍎",  color:"#4ade80" },
-  trabalho:    { label:"Trabalho",    icon:"📋",  color:"#60a5fa" },
-  saude:       { label:"Saúde",       icon:"🧠",  color:"#c084fc" },
-  habito:      { label:"Hábito",      icon:"⚡",  color:"#fbbf24" },
-  social:      { label:"Social",      icon:"🤝",  color:"#f472b6" },
+// ── CONSTANTS ────────────────────────────────────────────────────────────
+const CATS = {
+  treino:      {label:"Treino",      icon:"⚔️",  color:"#ff6b35"},
+  alimentacao: {label:"Alimentação", icon:"🍎",  color:"#4ade80"},
+  trabalho:    {label:"Trabalho",    icon:"📋",  color:"#60a5fa"},
+  saude:       {label:"Saúde",       icon:"🧠",  color:"#c084fc"},
+  habito:      {label:"Hábito",      icon:"⚡",  color:"#fbbf24"},
+  social:      {label:"Social",      icon:"🤝",  color:"#f472b6"},
 };
-const DIFFICULTY = {
-  facil:   { label:"Fácil",   xp:10,  color:"#4ade80" },
-  medio:   { label:"Médio",   xp:25,  color:"#fbbf24" },
-  dificil: { label:"Difícil", xp:50,  color:"#f87171" },
-  epico:   { label:"Épico",   xp:100, color:"#c084fc" },
+const DIFF = {
+  facil:   {label:"Fácil",   xp:10,  color:"#4ade80"},
+  medio:   {label:"Médio",   xp:25,  color:"#fbbf24"},
+  dificil: {label:"Difícil", xp:50,  color:"#f87171"},
+  epico:   {label:"Épico",   xp:100, color:"#c084fc"},
 };
-const LEVEL_THRESHOLDS = [0,100,250,450,700,1000,1400,1900,2500,3200,4000];
-const TITLES = ["Iniciante","Aprendiz","Guerreiro","Veterano","Elite","Mestre","Campeão","Lenda","Mítico","Eterno","Imortal"];
-const REWARDS = [
-  { id:"r1", label:"1h de série/jogo sem culpa", cost:50,  icon:"🎮" },
-  { id:"r2", label:"Lanche especial",             cost:75,  icon:"🍕" },
-  { id:"r3", label:"Passeio / lazer à escolha",   cost:150, icon:"🏖️" },
-  { id:"r4", label:"Compra pequena desejada",      cost:300, icon:"🛍️" },
-  { id:"r5", label:"Dia de descanso total",        cost:500, icon:"🌟" },
+const LVL_XP   = [0,100,250,450,700,1000,1400,1900,2500,3200,4000];
+const TITLES   = ["Iniciante","Aprendiz","Guerreiro","Veterano","Elite","Mestre","Campeão","Lenda","Mítico","Eterno","Imortal"];
+const CLASSES  = [
+  {id:"corredor",      label:"Corredor",     icon:"🏃",  desc:"Velocidade e resistência são sua força",       color:"#ff6b35", bonus:"treino"},
+  {id:"nutricionista", label:"Nutri",        icon:"🥗",  desc:"Seu corpo é seu templo — coma com propósito",  color:"#4ade80", bonus:"alimentacao"},
+  {id:"monge",         label:"Monge",        icon:"🧘",  desc:"Foco, mente clara e hábitos inabaláveis",      color:"#c084fc", bonus:"saude"},
+  {id:"estrategista",  label:"Estrategista", icon:"🎯",  desc:"Planejamento e execução são seu diferencial",  color:"#60a5fa", bonus:"trabalho"},
+  {id:"guerreiro",     label:"Guerreiro",    icon:"⚔️", desc:"Disciplina e força bruta. Nunca desiste",      color:"#f87171", bonus:"habito"},
+  {id:"explorador",    label:"Explorador",   icon:"🧭",  desc:"Conexões e novas experiências te movem",       color:"#f472b6", bonus:"social"},
 ];
-const DEFAULT_QUESTS = [
-  { id:"dq1", title:"Treinar hoje",                  category:"treino",      difficulty:"medio", recurring:true },
-  { id:"dq2", title:"Comer proteína em 3 refeições", category:"alimentacao", difficulty:"facil", recurring:true },
-  { id:"dq3", title:"Dormir antes da meia-noite",    category:"saude",       difficulty:"facil", recurring:true },
-  { id:"dq4", title:"Beber 2L de água",              category:"habito",      difficulty:"facil", recurring:true },
-  { id:"dq5", title:"30 min de foco profundo",       category:"trabalho",    difficulty:"medio", recurring:true },
+const FACES    = ["😶","🧔","👱","🧑","👨‍🦱","🧑‍🦲","👩","👱‍♀️"];
+const MOODS    = ["😤","😐","🙂","😊","🤩"];
+const REWARDS  = [
+  {id:"r1",label:"1h de série/jogo sem culpa",cost:50, icon:"🎮"},
+  {id:"r2",label:"Lanche especial",            cost:75, icon:"🍕"},
+  {id:"r3",label:"Passeio / lazer à escolha",  cost:150,icon:"🏖️"},
+  {id:"r4",label:"Compra pequena desejada",     cost:300,icon:"🛍️"},
+  {id:"r5",label:"Dia de descanso total",       cost:500,icon:"🌟"},
 ];
-const AVATAR_CLASSES = [
-  { id:"corredor",      label:"Corredor",     icon:"🏃",  desc:"Velocidade e resistência são sua força",       color:"#ff6b35", bonusCat:"treino"      },
-  { id:"nutricionista", label:"Nutri",        icon:"🥗",  desc:"Seu corpo é seu templo — coma com propósito",  color:"#4ade80", bonusCat:"alimentacao" },
-  { id:"monge",         label:"Monge",        icon:"🧘",  desc:"Foco, mente clara e hábitos inabaláveis",      color:"#c084fc", bonusCat:"saude"       },
-  { id:"estrategista",  label:"Estrategista", icon:"🎯",  desc:"Planejamento e execução são seu diferencial",  color:"#60a5fa", bonusCat:"trabalho"    },
-  { id:"guerreiro",     label:"Guerreiro",    icon:"⚔️", desc:"Disciplina e força bruta. Nunca desiste",      color:"#f87171", bonusCat:"habito"      },
-  { id:"explorador",    label:"Explorador",   icon:"🧭",  desc:"Conexões e novas experiências te movem",       color:"#f472b6", bonusCat:"social"      },
+const DEF_QUESTS = [
+  {id:"dq1",title:"Treinar hoje",                 cat:"treino",      diff:"medio", rec:true},
+  {id:"dq2",title:"Comer proteína em 3 refeições",cat:"alimentacao", diff:"facil", rec:true},
+  {id:"dq3",title:"Dormir antes da meia-noite",   cat:"saude",       diff:"facil", rec:true},
+  {id:"dq4",title:"Beber 2L de água",             cat:"habito",      diff:"facil", rec:true},
+  {id:"dq5",title:"30 min de foco profundo",      cat:"trabalho",    diff:"medio", rec:true},
 ];
-const AVATAR_MOODS  = ["😤","😐","🙂","😊","🤩"];
-const AVATAR_FACES  = ["😶","🧔","👱","🧑","👨‍🦱","🧑‍🦲","👩","👱‍♀️"];
-const STAT_NAMES    = { forca:"Força", mente:"Mente", energia:"Energia", disciplina:"Disciplina", saude:"Saúde", social:"Social" };
-const MOOD_LABELS   = ["Péssimo","Ruim","Ok","Bom","Incrível"];
-const ENERGY_LABELS = ["Zero","Baixa","Média","Alta","Máxima"];
-const FOCUS_LABELS  = ["Disperso","Pouco","Razoável","Focado","Super focado"];
+const MOOD_L   = ["Péssimo","Ruim","Ok","Bom","Incrível"];
+const ENERGY_L = ["Zero","Baixa","Média","Alta","Máxima"];
+const FOCUS_L  = ["Disperso","Pouco","Razoável","Focado","Super focado"];
+const STAT_N   = {forca:"Força",mente:"Mente",energia:"Energia",disciplina:"Disciplina",saude:"Saúde",social:"Social"};
 
-// ─── HELPERS ───────────────────────────────────────────────────────────────
-function getLevel(xp) {
-  for (let i = LEVEL_THRESHOLDS.length-1; i>=0; i--) if (xp >= LEVEL_THRESHOLDS[i]) return i;
-  return 0;
-}
-function xpToNext(xp) {
-  const lvl = getLevel(xp);
-  if (lvl >= LEVEL_THRESHOLDS.length-1) return { current:xp, needed:xp, pct:100 };
-  const base = LEVEL_THRESHOLDS[lvl], next = LEVEL_THRESHOLDS[lvl+1];
-  return { current:xp-base, needed:next-base, pct:Math.round(((xp-base)/(next-base))*100) };
-}
-function todayKey() { return new Date().toISOString().slice(0,10); }
-function fmtDate(d) {
-  return new Date(d+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"short"});
-}
-function downloadMD(filename, content) {
-  const blob = new Blob([content], { type:"text/markdown" });
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement("a");
-  a.href = url; a.download = filename; a.click();
-  URL.revokeObjectURL(url);
-}
-function h(tag, props, ...children) { return React.createElement(tag, props, ...children); }
+// ── STATE ────────────────────────────────────────────────────────────────
+let S = {
+  screen:"loading",
+  xp:0, coins:0, streak:0, totalDone:0,
+  completed:{},
+  redeemedRewards:[],
+  quests: JSON.parse(JSON.stringify(DEF_QUESTS)),
+  avatar: null,
+  diary:[],
+  diaryDraft:null,
+  viewEntry:null,
+  charDraft:{name:"",cls:"corredor",face:"🧑",bio:"",stats:{forca:5,mente:5,energia:5,disciplina:5,saude:5,social:5}},
+  charStep:0,
+  form:{title:"",cat:"treino",diff:"medio",rec:true},
+};
 
-// ─── LABEL ─────────────────────────────────────────────────────────────────
-function Label({children}) {
-  return h('div',{style:{fontSize:11,color:"#94a3b8",textTransform:"uppercase",letterSpacing:"1.2px",marginBottom:8,fontWeight:700}},children);
+// ── STORAGE ──────────────────────────────────────────────────────────────
+function lsGet(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch{return null}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+function loadAll(){
+  const st=lsGet("lrpg-state");
+  if(st){S.xp=st.xp||0;S.coins=st.coins||0;S.streak=st.streak||0;S.totalDone=st.totalDone||0;S.completed=st.completed||{};S.redeemedRewards=st.redeemedRewards||[];}
+  const q=lsGet("lrpg-quests");if(q&&q.length)S.quests=q;
+  const av=lsGet("lrpg-avatar");if(av){S.avatar=av;S.screen="home";}else{S.screen="boot";}
+  const dj=lsGet("lrpg-diary");if(dj)S.diary=dj;
 }
+function saveState(){lsSet("lrpg-state",{xp:S.xp,coins:S.coins,streak:S.streak,totalDone:S.totalDone,completed:S.completed,redeemedRewards:S.redeemedRewards});}
 
-// ─── FLASH ─────────────────────────────────────────────────────────────────
-function Flash({flash}) {
-  if(!flash) return null;
-  return h('div',{style:{
-    position:"fixed",top:16,left:"50%",transform:"translateX(-50%)",
-    background:flash.type==="error"?"#7f1d1d":"#14532d",
-    border:`1px solid ${flash.type==="error"?"#f87171":"#4ade80"}`,
-    color:"#fff",padding:"10px 22px",borderRadius:99,zIndex:9999,
-    fontSize:14,fontWeight:700,whiteSpace:"nowrap",
-    boxShadow:"0 4px 24px rgba(0,0,0,0.6)",
-    animation:"slideDown 0.3s ease"
-  }},flash.msg);
+// ── HELPERS ──────────────────────────────────────────────────────────────
+function today(){return new Date().toISOString().slice(0,10)}
+function fmtDate(d){return new Date(d+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"short"})}
+function getLevel(xp){for(let i=LVL_XP.length-1;i>=0;i--)if(xp>=LVL_XP[i])return i;return 0}
+function xpProgress(xp){
+  const l=getLevel(xp);
+  if(l>=LVL_XP.length-1)return{cur:xp,need:xp,pct:100};
+  const b=LVL_XP[l],n=LVL_XP[l+1];
+  return{cur:xp-b,need:n-b,pct:Math.round(((xp-b)/(n-b))*100)};
 }
+function getClass(){return S.avatar?CLASSES.find(c=>c.id===S.avatar.cls):null}
+function todayDone(){return S.completed[today()]||[]}
+function todayDiary(){return S.diary.find(e=>e.date===today())}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 
-// ─── NAV BUTTONS (char creation) ───────────────────────────────────────────
-function NavButtons({step,setStep,canNext=true,onCancel,isLast,onSave}) {
-  return h('div',{style:{display:"flex",flexDirection:"column",gap:8}},
-    !isLast && h('button',{
-      onClick:()=>setStep(s=>s+1), disabled:!canNext,
-      style:{width:"100%",padding:"14px",borderRadius:13,fontSize:14,fontWeight:800,
-        background:canNext?"linear-gradient(135deg,#7c3aed,#9333ea)":"rgba(255,255,255,0.08)",
-        color:canNext?"#fff":"#475569",boxShadow:canNext?"0 4px 20px rgba(124,58,237,0.4)":"none"}
-    },"Continuar →"),
-    isLast && h('button',{onClick:onSave,style:{width:"100%",padding:"16px",borderRadius:14,fontSize:15,fontWeight:800,background:"linear-gradient(135deg,#7c3aed,#9333ea)",color:"#fff",boxShadow:"0 4px 20px rgba(124,58,237,0.4)"}},"Começar Aventura! ⚔️"),
-    step>0 && h('button',{onClick:()=>setStep(s=>s-1),style:{width:"100%",padding:"10px",background:"transparent",color:"#64748b",fontSize:12}},"← Voltar"),
-    onCancel && h('button',{onClick:onCancel,style:{width:"100%",padding:"8px",background:"transparent",color:"#475569",fontSize:12}},"Cancelar")
-  );
+// Flash
+let flashTimer=null;
+function flash(msg,type="success"){
+  const c=document.getElementById("flash-container");
+  c.innerHTML=`<div class="flash ${type}">${esc(msg)}</div>`;
+  clearTimeout(flashTimer);
+  flashTimer=setTimeout(()=>{c.innerHTML=""},2400);
 }
 
-// ─── CHAR CREATION ─────────────────────────────────────────────────────────
-function CharCreation({draft,setDraft,onSave,onCancel,isEdit}) {
-  const [step,setStep] = useState(0);
-  const cls = AVATAR_CLASSES.find(c=>c.id===draft.avatarClass);
-  function setStat(k,v) { setDraft(d=>({...d,stats:{...d.stats,[k]:Number(v)}})); }
-  const stepIcons = ["🧑‍🎨","⚔️","📊","📖"];
-  const stepTitles = ["Identidade","Escolha sua Classe","Atributos Iniciais","Sua História"];
+// ── RENDER ENGINE ────────────────────────────────────────────────────────
+function render(){
+  const sc=S.screen;
+  renderHeader();
+  const content=document.getElementById("content");
+  // clear previous event listeners by replacing content
+  const newContent=content.cloneNode(false);
+  content.parentNode.replaceChild(newContent,content);
+  newContent.id="content";
 
-  return h('div',{style:{padding:"24px 20px 80px"}},
-    h('div',{style:{textAlign:"center",marginBottom:24}},
-      h('div',{style:{fontSize:40,marginBottom:8}},stepIcons[step]),
-      h('div',{style:{fontWeight:900,fontSize:22,color:"#f1f5f9"}},isEdit?"Editar Personagem":"Criar Personagem"),
-      h('div',{style:{color:"#64748b",fontSize:12,marginTop:4}},stepTitles[step]),
-      h('div',{style:{display:"flex",justifyContent:"center",gap:6,marginTop:14}},
-        [0,1,2,3].map(i=>h('div',{key:i,style:{width:i===step?24:8,height:8,borderRadius:99,transition:"all 0.3s",background:i<=step?(cls?.color??"#c084fc"):"rgba(255,255,255,0.1)"}}))
-      )
-    ),
-
-    // Step 0
-    step===0 && h('div',null,
-      h(Label,null,"Nome do personagem"),
-      h('input',{value:draft.name,onChange:e=>setDraft(d=>({...d,name:e.target.value})),placeholder:"Como você quer ser chamado?",
-        style:{width:"100%",background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:12,padding:"12px 16px",color:"#f1f5f9",fontSize:15,marginBottom:18}}),
-      h(Label,null,"Escolha seu avatar"),
-      h('div',{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10,marginBottom:24}},
-        AVATAR_FACES.map(f=>h('button',{key:f,onClick:()=>setDraft(d=>({...d,face:f})),
-          style:{fontSize:32,padding:"10px",borderRadius:12,
-            background:draft.face===f?"rgba(192,132,252,0.2)":"rgba(255,255,255,0.04)",
-            border:`2px solid ${draft.face===f?"#c084fc":"rgba(255,255,255,0.06)"}`,transition:"all 0.15s"}},f))
-      ),
-      h(NavButtons,{step,setStep,canNext:!!draft.name.trim(),onCancel})
-    ),
-
-    // Step 1
-    step===1 && h('div',null,
-      h('div',{style:{display:"flex",flexDirection:"column",gap:10,marginBottom:24}},
-        AVATAR_CLASSES.map(c=>h('button',{key:c.id,onClick:()=>setDraft(d=>({...d,avatarClass:c.id})),
-          style:{display:"flex",alignItems:"center",gap:14,padding:"14px 16px",borderRadius:14,textAlign:"left",
-            background:draft.avatarClass===c.id?`${c.color}22`:"rgba(255,255,255,0.04)",
-            border:`2px solid ${draft.avatarClass===c.id?c.color:"rgba(255,255,255,0.07)"}`,color:"#f1f5f9"}},
-          h('div',{style:{fontSize:30,width:40,textAlign:"center"}},c.icon),
-          h('div',{style:{flex:1}},
-            h('div',{style:{fontWeight:800,fontSize:14,color:draft.avatarClass===c.id?c.color:"#f1f5f9"}},c.label),
-            h('div',{style:{fontSize:11,color:"#64748b",marginTop:2}},c.desc),
-            h('div',{style:{fontSize:10,color:c.color,marginTop:4}},`✨ Bônus em: ${CATEGORIES[c.bonusCat]?.label}`)
-          ),
-          draft.avatarClass===c.id && h('div',{style:{color:c.color,fontSize:20}},"✓")
-        ))
-      ),
-      h(NavButtons,{step,setStep,onCancel})
-    ),
-
-    // Step 2
-    step===2 && h('div',null,
-      h('div',{style:{background:"rgba(255,255,255,0.04)",borderRadius:14,padding:16,marginBottom:20}},
-        h('div',{style:{fontSize:11,color:"#94a3b8",marginBottom:12}},"Distribua seus pontos iniciais (1–10). Eles crescem conforme você completa missões!"),
-        Object.entries(STAT_NAMES).map(([k,label])=>h('div',{key:k,style:{marginBottom:14}},
-          h('div',{style:{display:"flex",justifyContent:"space-between",marginBottom:5}},
-            h('span',{style:{fontSize:12,fontWeight:700,color:"#94a3b8"}},label),
-            h('span',{style:{fontSize:13,fontWeight:800,color:cls?.color??"#c084fc"}},draft.stats[k])
-          ),
-          h('input',{type:"range",min:1,max:10,value:draft.stats[k],onChange:e=>setStat(k,e.target.value),
-            style:{width:"100%",accentColor:cls?.color??"#c084fc",cursor:"pointer"}})
-        ))
-      ),
-      h(NavButtons,{step,setStep,onCancel})
-    ),
-
-    // Step 3
-    step===3 && h('div',null,
-      h(Label,null,"Bio / motivação (opcional)"),
-      h('textarea',{value:draft.bio,onChange:e=>setDraft(d=>({...d,bio:e.target.value})),
-        placeholder:"Por que você quer mudar? O que te motiva?",rows:4,
-        style:{width:"100%",background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:12,padding:"12px 16px",color:"#f1f5f9",fontSize:14,resize:"none",marginBottom:18}}),
-      h('div',{style:{background:`linear-gradient(135deg,${cls?.color??"#7c3aed"}22,rgba(0,0,0,0))`,border:`1px solid ${cls?.color??"#7c3aed"}44`,borderRadius:16,padding:20,textAlign:"center",marginBottom:20}},
-        h('div',{style:{fontSize:52}},draft.face),
-        h('div',{style:{fontWeight:900,fontSize:20,color:"#f1f5f9",marginTop:6}},draft.name),
-        h('div',{style:{fontSize:13,color:cls?.color,marginTop:2}},`${cls?.icon} ${cls?.label}`),
-        draft.bio && h('div',{style:{fontSize:11,color:"#94a3b8",marginTop:8,fontStyle:"italic"}},`"${draft.bio}"`)
-      ),
-      h('button',{onClick:onSave,style:{width:"100%",padding:"16px",borderRadius:14,fontSize:15,fontWeight:900,
-        background:`linear-gradient(135deg,${cls?.color??"#7c3aed"},${cls?.color??"#9333ea"}99)`,
-        color:"#fff",boxShadow:`0 4px 24px ${cls?.color??"#7c3aed"}55`,marginBottom:10}},
-        isEdit?"Salvar Alterações ✓":"Começar Aventura! ⚔️"),
-      step>0 && h('button',{onClick:()=>setStep(s=>s-1),style:{width:"100%",padding:"10px",background:"transparent",color:"#64748b",fontSize:12}},"← Voltar"),
-      onCancel && h('button',{onClick:onCancel,style:{width:"100%",padding:"8px",background:"transparent",color:"#475569",fontSize:12}},"Cancelar")
-    )
-  );
+  if(sc==="loading"){newContent.innerHTML=`<div style="display:flex;align-items:center;justify-content:center;min-height:80vh"><div class="pulse" style="color:#c084fc;font-size:18px">⚔️ Carregando aventura...</div></div>`;return;}
+  if(sc==="boot"||sc==="charEdit"){renderCharCreation(newContent);return;}
+  renderScreen(newContent);
 }
 
-// ─── HOME SCREEN ───────────────────────────────────────────────────────────
-function HomeScreen({quests,todayCompleted,streak,totalDone,xp,lvl,todayDiary,completeQuest,setScreen,charClass,avatar}) {
-  const pct = Math.round((todayCompleted.length/Math.max(1,quests.length))*100);
-  const circumference = 2*Math.PI*30;
-  return h('div',null,
-    // Progress card
-    h('div',{style:{background:`linear-gradient(135deg,${charClass?.color??"#7c3aed"}22,rgba(0,0,0,0))`,border:`1px solid ${charClass?.color??"#7c3aed"}33`,borderRadius:20,padding:18,marginBottom:14,display:"flex",alignItems:"center",gap:16}},
-      h('div',{style:{position:"relative",width:72,height:72,flexShrink:0}},
-        h('svg',{width:72,height:72,style:{transform:"rotate(-90deg)"}},
-          h('circle',{cx:36,cy:36,r:30,fill:"none",stroke:"rgba(255,255,255,0.07)",strokeWidth:6}),
-          h('circle',{cx:36,cy:36,r:30,fill:"none",stroke:charClass?.color??"#c084fc",strokeWidth:6,
-            strokeDasharray:circumference,strokeDashoffset:circumference*(1-pct/100),
-            strokeLinecap:"round",style:{transition:"stroke-dashoffset 0.8s ease",filter:`drop-shadow(0 0 6px ${charClass?.color??"#c084fc"}88)`}})
-        ),
-        h('div',{style:{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center"}},
-          h('div',{style:{fontWeight:900,fontSize:16,color:"#f1f5f9"}},`${pct}%`)
-        )
-      ),
-      h('div',{style:{flex:1}},
-        h('div',{style:{fontWeight:800,fontSize:16,color:"#f1f5f9"}},"Hoje"),
-        h('div',{style:{fontSize:12,color:"#64748b",marginTop:2}},`${todayCompleted.length}/${quests.length} missões · Nível ${lvl}`),
-        h('div',{style:{display:"flex",gap:12,marginTop:8}},
-          h('span',{style:{fontSize:12,color:"#f97316",fontWeight:700}},`🔥 ${streak} dias`),
-          h('span',{style:{fontSize:12,color:"#4ade80",fontWeight:700}},`✅ ${totalDone} feitas`)
-        )
-      )
-    ),
-
-    // Diary CTA
-    !todayDiary && h('button',{
-      onClick:()=>{setScreen("diaryNew");},
-      style:{width:"100%",marginBottom:14,padding:"12px 16px",borderRadius:14,
-        background:"rgba(251,191,36,0.08)",border:"1px solid rgba(251,191,36,0.25)",
-        color:"#fbbf24",fontSize:12,fontWeight:700,textAlign:"left",
-        display:"flex",alignItems:"center",gap:10}},
-      h('span',{style:{fontSize:20}},"📓"),
-      h('span',null,"Registrar como foi o dia até agora →")
-    ),
-    todayDiary && h('div',{style:{marginBottom:14,padding:"10px 16px",borderRadius:14,
-      background:"rgba(74,222,128,0.07)",border:"1px solid rgba(74,222,128,0.2)",
-      display:"flex",alignItems:"center",gap:10,fontSize:12,color:"#4ade80"}},
-      h('span',{style:{fontSize:18}},"📓"),
-      h('span',{style:{fontWeight:700}},"Diário registrado hoje ✓"),
-      h('span',{style:{color:"#64748b",marginLeft:"auto"}},MOOD_LABELS[todayDiary.mood])
-    ),
-
-    // Quests
-    h('div',{style:{fontWeight:800,fontSize:15,color:"#f1f5f9",marginBottom:10}},"Missões do Dia"),
-    quests.length===0 && h('div',{style:{color:"#475569",textAlign:"center",padding:"32px 0"}},
-      "Nenhuma missão ainda.",
-      h('br'),
-      h('button',{onClick:()=>setScreen("add"),style:{marginTop:12,background:"transparent",color:charClass?.color??"#c084fc",fontWeight:700,fontSize:13}},"+ Criar primeira missão")
-    ),
-    ...quests.map(q=>{
-      const done = todayCompleted.includes(q.id);
-      const cat  = CATEGORIES[q.category];
-      const diff = DIFFICULTY[q.difficulty];
-      const isBonus = charClass?.bonusCat===q.category;
-      const xpVal = isBonus?Math.round(diff.xp*1.2):diff.xp;
-      return h('div',{key:q.id,onClick:()=>!done&&completeQuest(q),style:{
-        display:"flex",alignItems:"center",gap:12,
-        background:done?"rgba(74,222,128,0.07)":"rgba(255,255,255,0.04)",
-        border:`1px solid ${done?"rgba(74,222,128,0.25)":"rgba(255,255,255,0.06)"}`,
-        borderRadius:14,padding:"13px 14px",marginBottom:9,
-        cursor:done?"default":"pointer",opacity:done?0.7:1,transition:"all 0.2s"}},
-        h('div',{style:{width:42,height:42,borderRadius:11,flexShrink:0,
-          background:done?"rgba(74,222,128,0.15)":`${cat.color}18`,
-          border:`1.5px solid ${done?"#4ade8044":cat.color+"33"}`,
-          display:"flex",alignItems:"center",justifyContent:"center",fontSize:20}},
-          done?"✅":cat.icon),
-        h('div',{style:{flex:1}},
-          h('div',{style:{fontWeight:700,fontSize:13,color:done?"#4ade80":"#f1f5f9",textDecoration:done?"line-through":"none"}},
-            q.title," ",isBonus&&!done&&h('span',{style:{fontSize:10,color:charClass.color}},"✨")),
-          h('div',{style:{fontSize:10,color:"#475569",marginTop:2}},
-            h('span',{style:{color:cat.color}},cat.label)," · ",
-            h('span',{style:{color:diff.color}},`+${xpVal} XP`),
-            isBonus&&h('span',{style:{color:charClass.color}}," (bônus!)")
-          )
-        ),
-        !done && h('div',{style:{background:`${diff.color}18`,border:`1px solid ${diff.color}44`,
-          color:diff.color,borderRadius:8,padding:"3px 9px",fontSize:10,fontWeight:700}},diff.label)
-      );
-    })
-  );
-}
-
-// ─── CHAR SCREEN ───────────────────────────────────────────────────────────
-function CharScreen({avatar,lvl,xp,totalDone,streak,charClass,todayCompleted,quests,onEdit}) {
-  const progress = xpToNext(xp);
-  const moodIdx  = Math.min(4,Math.floor(todayCompleted.length/Math.max(1,quests.length)*5));
-  return h('div',null,
-    h('div',{style:{background:`linear-gradient(145deg,${charClass?.color??"#7c3aed"}22,rgba(0,0,0,0))`,border:`1px solid ${charClass?.color??"#7c3aed"}33`,borderRadius:20,padding:20,marginBottom:16,textAlign:"center"}},
-      h('div',{style:{position:"relative",display:"inline-block",marginBottom:8}},
-        h('div',{style:{fontSize:72,lineHeight:1}},avatar.face),
-        h('div',{style:{position:"absolute",bottom:-4,right:-8,fontSize:20,background:"#0a0a0f",borderRadius:99,padding:"2px 4px"}},AVATAR_MOODS[moodIdx])
-      ),
-      h('div',{style:{fontWeight:900,fontSize:22,color:"#f1f5f9"}},avatar.name),
-      h('div',{style:{fontSize:13,color:charClass?.color,marginTop:2,fontWeight:700}},`${charClass?.icon} ${charClass?.label}`),
-      h('div',{style:{fontSize:11,color:"#64748b",marginTop:4}},`Nível ${lvl} · ${TITLES[lvl]}`),
-      avatar.bio&&h('div',{style:{fontSize:11,color:"#94a3b8",marginTop:10,fontStyle:"italic",lineHeight:1.5}},`"${avatar.bio}"`),
-      h('div',{style:{background:"#1e1b2e",borderRadius:99,height:8,marginTop:14,overflow:"hidden"}},
-        h('div',{style:{height:"100%",borderRadius:99,background:`linear-gradient(90deg,${charClass?.color??"#7c3aed"},#c084fc)`,width:`${progress.pct}%`,transition:"width 0.6s ease"}})),
-      h('div',{style:{fontSize:10,color:"#475569",marginTop:4}},`${progress.current}/${progress.needed} XP → Nível ${lvl+1}`)
-    ),
-    h('div',{style:{background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.07)",borderRadius:16,padding:16,marginBottom:14}},
-      h('div',{style:{fontWeight:800,fontSize:13,color:"#94a3b8",marginBottom:14}},"⚙️ ATRIBUTOS"),
-      ...Object.entries(STAT_NAMES).map(([k,label])=>{
-        const val = Math.min(10,avatar.stats[k]+Math.floor(lvl*0.3));
-        return h('div',{key:k,style:{marginBottom:10}},
-          h('div',{style:{display:"flex",justifyContent:"space-between",marginBottom:4}},
-            h('span',{style:{fontSize:12,color:"#94a3b8"}},label),
-            h('span',{style:{fontSize:12,fontWeight:800,color:charClass?.color??"#c084fc"}},val.toFixed(1)+"/10")
-          ),
-          h('div',{style:{background:"#1e1b2e",borderRadius:99,height:5,overflow:"hidden"}},
-            h('div',{style:{height:"100%",borderRadius:99,background:`linear-gradient(90deg,${charClass?.color??"#7c3aed"},#c084fc)`,width:`${(val/10)*100}%`,transition:"width 0.5s ease"}}))
-        );
-      }),
-      h('div',{style:{fontSize:10,color:"#475569",marginTop:10}},
-        "✨ Bônus de classe: ",h('span',{style:{color:charClass?.color}},CATEGORIES[charClass?.bonusCat]?.label)," (+20% XP)")
-    ),
-    h('div',{style:{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:14}},
-      ...[{label:"Missões",value:totalDone,icon:"✅",color:"#4ade80"},{label:"Sequência",value:`${streak}d`,icon:"🔥",color:"#f97316"},{label:"XP Total",value:xp.toLocaleString(),icon:"⚡",color:"#60a5fa"}].map(s=>
-        h('div',{key:s.label,style:{background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.07)",borderRadius:12,padding:"12px 8px",textAlign:"center"}},
-          h('div',{style:{fontSize:20}},s.icon),
-          h('div',{style:{fontWeight:800,fontSize:15,color:s.color,marginTop:2}},s.value),
-          h('div',{style:{fontSize:9,color:"#475569",textTransform:"uppercase",letterSpacing:"0.8px"}},s.label)
-        )
-      )
-    ),
-    h('button',{onClick:onEdit,style:{width:"100%",padding:"13px",borderRadius:13,fontSize:13,fontWeight:800,background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",color:"#94a3b8"}},"✏️ Editar Personagem")
-  );
-}
-
-// ─── QUESTS SCREEN ─────────────────────────────────────────────────────────
-function QuestsScreen({quests,todayCompleted,deleteQuest,setScreen}) {
-  return h('div',null,
-    h('div',{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}},
-      h('div',{style:{fontWeight:800,fontSize:17,color:"#f1f5f9"}},"Missões ⚔️"),
-      h('button',{onClick:()=>setScreen("add"),style:{background:"linear-gradient(135deg,#7c3aed,#9333ea)",color:"#fff",borderRadius:10,padding:"8px 16px",fontSize:12,fontWeight:700,boxShadow:"0 2px 10px rgba(124,58,237,0.4)"}},"+ Nova")
-    ),
-    ...quests.map(q=>{
-      const cat=CATEGORIES[q.category],diff=DIFFICULTY[q.difficulty],done=todayCompleted.includes(q.id);
-      return h('div',{key:q.id,style:{display:"flex",alignItems:"center",gap:12,background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.07)",borderRadius:14,padding:"12px 14px",marginBottom:9}},
-        h('div',{style:{width:34,height:34,borderRadius:9,background:`${cat.color}18`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18}},cat.icon),
-        h('div',{style:{flex:1}},
-          h('div',{style:{fontWeight:700,fontSize:13,color:"#f1f5f9"}},q.title),
-          h('div',{style:{fontSize:10,color:"#475569",marginTop:1}},
-            h('span',{style:{color:cat.color}},cat.label)," · ",
-            h('span',{style:{color:diff.color}},`+${diff.xp} XP`)," · ",
-            q.recurring?"🔄 Diária":"📌 Única")
-        ),
-        done&&h('span',{style:{fontSize:16}},"✅"),
-        h('button',{onClick:()=>deleteQuest(q.id),style:{background:"rgba(239,68,68,0.12)",border:"1px solid rgba(239,68,68,0.25)",color:"#f87171",borderRadius:8,width:28,height:28,fontSize:14}},"×")
-      );
-    })
-  );
-}
-
-// ─── ADD QUEST ─────────────────────────────────────────────────────────────
-function AddQuestScreen({form,setForm,addQuest,setScreen,charClass}) {
-  return h('div',null,
-    h('button',{onClick:()=>setScreen("quests"),style:{background:"transparent",color:"#64748b",fontSize:13,marginBottom:16}},"← Voltar"),
-    h('div',{style:{fontWeight:800,fontSize:17,color:"#f1f5f9",marginBottom:18}},"Nova Missão ⚔️"),
-    h(Label,null,"Nome"),
-    h('input',{value:form.title,onChange:e=>setForm(f=>({...f,title:e.target.value})),placeholder:"Ex: Treinar 40 minutos",
-      style:{width:"100%",background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:12,padding:"12px 16px",color:"#f1f5f9",fontSize:14,marginBottom:16}}),
-    h(Label,null,"Categoria"),
-    h('div',{style:{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:16}},
-      ...Object.entries(CATEGORIES).map(([key,cat])=>h('button',{key,onClick:()=>setForm(f=>({...f,category:key})),style:{padding:"10px 6px",borderRadius:10,fontSize:11,fontWeight:700,background:form.category===key?`${cat.color}28`:"rgba(255,255,255,0.04)",border:`1.5px solid ${form.category===key?cat.color:"rgba(255,255,255,0.07)"}`,color:form.category===key?cat.color:"#64748b"}},
-        h('div',{style:{fontSize:20,marginBottom:3}},cat.icon),cat.label,
-        charClass?.bonusCat===key&&h('div',{style:{fontSize:8,color:charClass.color,marginTop:1}},"✨bônus")
-      ))
-    ),
-    h(Label,null,"Dificuldade"),
-    h('div',{style:{display:"flex",gap:8,marginBottom:16}},
-      ...Object.entries(DIFFICULTY).map(([key,diff])=>h('button',{key,onClick:()=>setForm(f=>({...f,difficulty:key})),style:{flex:1,padding:"10px 4px",borderRadius:10,fontSize:10,fontWeight:700,background:form.difficulty===key?`${diff.color}20`:"rgba(255,255,255,0.04)",border:`1.5px solid ${form.difficulty===key?diff.color:"rgba(255,255,255,0.07)"}`,color:form.difficulty===key?diff.color:"#64748b"}},
-        h('div',null,diff.label),h('div',{style:{fontSize:9,marginTop:1}},`+${diff.xp}XP`)
-      ))
-    ),
-    h(Label,null,"Frequência"),
-    h('div',{style:{display:"flex",gap:8,marginBottom:24}},
-      ...[{v:true,l:"🔄 Diária"},{v:false,l:"📌 Única"}].map(opt=>h('button',{key:String(opt.v),onClick:()=>setForm(f=>({...f,recurring:opt.v})),style:{flex:1,padding:"12px",borderRadius:10,fontSize:12,fontWeight:700,background:form.recurring===opt.v?"rgba(192,132,252,0.18)":"rgba(255,255,255,0.04)",border:`1.5px solid ${form.recurring===opt.v?"#c084fc":"rgba(255,255,255,0.07)"}`,color:form.recurring===opt.v?"#c084fc":"#64748b"}},opt.l))
-    ),
-    h('button',{onClick:addQuest,style:{width:"100%",padding:"15px",borderRadius:13,fontSize:14,fontWeight:800,background:"linear-gradient(135deg,#7c3aed,#9333ea)",color:"#fff",boxShadow:"0 4px 20px rgba(124,58,237,0.45)"}},"Criar Missão ⚔️")
-  );
-}
-
-// ─── DIARY SCREEN ──────────────────────────────────────────────────────────
-function DiaryScreen({diary,todayDiary,today,setScreen,setDiaryDraft,viewEntry,exportAll}) {
-  function startNew() { setDiaryDraft({mood:2,energy:2,focus:2,highlights:"",challenges:"",grateful:"",notes:""}); setScreen("diaryNew"); }
-  return h('div',null,
-    h('div',{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}},
-      h('div',{style:{fontWeight:800,fontSize:17,color:"#f1f5f9"}},"Diário 📓"),
-      h('button',{onClick:exportAll,style:{background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",color:"#94a3b8",borderRadius:9,padding:"6px 12px",fontSize:11,fontWeight:700}},"📥 Obsidian")
-    ),
-    h('div',{style:{fontSize:11,color:"#475569",marginBottom:16}},"Abra uma entrada e clique "Baixar .md" para exportar ao Obsidian"),
-    !todayDiary&&h('button',{onClick:startNew,style:{width:"100%",marginBottom:14,padding:"16px",borderRadius:16,background:"linear-gradient(135deg,rgba(251,191,36,0.15),rgba(251,191,36,0.05))",border:"1px solid rgba(251,191,36,0.3)",color:"#fbbf24",fontSize:13,fontWeight:800,display:"flex",alignItems:"center",justifyContent:"center",gap:10}},
-      h('span',{style:{fontSize:24}},"📝"),"Registrar o dia de hoje"),
-    diary.length===0&&h('div',{style:{color:"#475569",textAlign:"center",padding:"40px 0",fontSize:13}},"Nenhuma entrada ainda. Comece registrando hoje!"),
-    ...diary.map(entry=>h('button',{key:entry.id,onClick:()=>viewEntry(entry),style:{width:"100%",display:"flex",alignItems:"center",gap:12,background:entry.date===today?"rgba(251,191,36,0.08)":"rgba(255,255,255,0.04)",border:`1px solid ${entry.date===today?"rgba(251,191,36,0.25)":"rgba(255,255,255,0.06)"}`,borderRadius:14,padding:"13px 14px",marginBottom:9,textAlign:"left",color:"#f1f5f9"}},
-      h('div',{style:{width:44,height:44,borderRadius:11,flexShrink:0,background:`rgba(251,191,36,${0.08+entry.mood*0.04})`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:22}},AVATAR_MOODS[entry.mood]),
-      h('div',{style:{flex:1}},
-        h('div',{style:{fontWeight:700,fontSize:13}},fmtDate(entry.date)," ",entry.date===today&&h('span',{style:{color:"#fbbf24",fontSize:10}},"HOJE")),
-        h('div',{style:{fontSize:10,color:"#475569",marginTop:2}},`${MOOD_LABELS[entry.mood]} · Energia ${ENERGY_LABELS[entry.energy]} · ${entry.questsDone} missões`),
-        entry.highlights&&h('div',{style:{fontSize:11,color:"#64748b",marginTop:3,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:220}},entry.highlights)
-      ),
-      h('div',{style:{color:"#475569",fontSize:16}},"›")
-    ))
-  );
-}
-
-// ─── DIARY NEW ─────────────────────────────────────────────────────────────
-function DiaryNewScreen({draft,setDraft,onSave,onCancel,todayCompleted,quests}) {
-  if(!draft) return null;
-  function set(k,v){setDraft(d=>({...d,[k]:v}));}
-  function SliderRow({label,valueKey,labels,color}){
-    return h('div',{style:{marginBottom:16}},
-      h('div',{style:{display:"flex",justifyContent:"space-between",marginBottom:6}},
-        h('span',{style:{fontSize:12,fontWeight:700,color:"#94a3b8"}},label),
-        h('span',{style:{fontSize:12,fontWeight:800,color:color??"#c084fc"}},labels[draft[valueKey]])
-      ),
-      h('input',{type:"range",min:0,max:4,value:draft[valueKey],onChange:e=>set(valueKey,Number(e.target.value)),style:{width:"100%",cursor:"pointer",accentColor:color??"#c084fc"}}),
-      h('div',{style:{display:"flex",justifyContent:"space-between",marginTop:2}},
-        ...labels.map((l,i)=>h('span',{key:i,style:{fontSize:8,color:i===draft[valueKey]?(color??"#c084fc"):"#334155"}},l.split(" ")[0]))
-      )
-    );
-  }
-  return h('div',null,
-    h('button',{onClick:onCancel,style:{background:"transparent",color:"#64748b",fontSize:13,marginBottom:16}},"← Voltar"),
-    h('div',{style:{fontWeight:800,fontSize:17,color:"#f1f5f9",marginBottom:4}},"📝 Como foi o dia?"),
-    h('div',{style:{fontSize:11,color:"#475569",marginBottom:18}},
-      new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})," · ",`${todayCompleted.length}/${quests.length} missões feitas`
-    ),
-    h('div',{style:{background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.07)",borderRadius:16,padding:16,marginBottom:16}},
-      h(SliderRow,{label:"😊 Humor geral",   valueKey:"mood",   labels:MOOD_LABELS,   color:"#f472b6"}),
-      h(SliderRow,{label:"⚡ Nível de energia",valueKey:"energy",labels:ENERGY_LABELS, color:"#fbbf24"}),
-      h(SliderRow,{label:"🎯 Foco / TDAH",   valueKey:"focus",  labels:FOCUS_LABELS,  color:"#60a5fa"})
-    ),
-    ...[
-      {key:"highlights",icon:"✅",label:"Destaques do dia",ph:"O que foi bem? O que te orgulha?"},
-      {key:"challenges",icon:"💪",label:"Desafios enfrentados",ph:"O que foi difícil? Como lidou?"},
-      {key:"grateful",  icon:"🙏",label:"Gratidão",ph:"Por 1-3 coisas pequenas ou grandes..."},
-      {key:"notes",     icon:"📝",label:"Notas livres",ph:"Pensamentos, observações, qualquer coisa..."},
-    ].map(f=>h('div',{key:f.key,style:{marginBottom:14}},
-      h(Label,null,`${f.icon} ${f.label}`),
-      h('textarea',{value:draft[f.key],onChange:e=>set(f.key,e.target.value),placeholder:f.ph,rows:3,
-        style:{width:"100%",background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.09)",borderRadius:12,padding:"12px 14px",color:"#f1f5f9",fontSize:13,resize:"none"}})
-    )),
-    h('button',{onClick:onSave,style:{width:"100%",padding:"15px",borderRadius:13,fontSize:14,fontWeight:800,background:"linear-gradient(135deg,#d97706,#f59e0b)",color:"#fff",boxShadow:"0 4px 20px rgba(217,119,6,0.4)",marginTop:4}},"Salvar no Diário 📓")
-  );
-}
-
-// ─── DIARY VIEW ────────────────────────────────────────────────────────────
-function DiaryViewScreen({entry,onBack,onExport}) {
-  return h('div',null,
-    h('div',{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}},
-      h('button',{onClick:onBack,style:{background:"transparent",color:"#64748b",fontSize:13}},"← Voltar"),
-      h('button',{onClick:onExport,style:{background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",color:"#94a3b8",borderRadius:9,padding:"6px 12px",fontSize:11,fontWeight:700}},"📥 Baixar .md")
-    ),
-    h('div',{style:{textAlign:"center",marginBottom:20}},
-      h('div',{style:{fontSize:52}},AVATAR_MOODS[entry.mood]),
-      h('div',{style:{fontWeight:800,fontSize:16,color:"#f1f5f9",marginTop:6}},fmtDate(entry.date)),
-      h('div',{style:{fontSize:11,color:"#64748b",marginTop:2}},`${entry.questsDone} missões concluídas`)
-    ),
-    h('div',{style:{display:"flex",gap:8,marginBottom:16}},
-      ...[{label:"Humor",val:entry.mood,labels:MOOD_LABELS,color:"#f472b6"},{label:"Energia",val:entry.energy,labels:ENERGY_LABELS,color:"#fbbf24"},{label:"Foco",val:entry.focus,labels:FOCUS_LABELS,color:"#60a5fa"}].map(g=>
-        h('div',{key:g.label,style:{flex:1,background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.06)",borderRadius:12,padding:"12px 8px",textAlign:"center"}},
-          h('div',{style:{fontWeight:800,fontSize:14,color:g.color}},g.labels[g.val]),
-          h('div',{style:{fontSize:9,color:"#475569",textTransform:"uppercase",letterSpacing:"0.8px",marginTop:2}},g.label),
-          h('div',{style:{display:"flex",justifyContent:"center",gap:2,marginTop:6}},
-            ...[0,1,2,3,4].map(i=>h('div',{key:i,style:{width:6,height:6,borderRadius:99,background:i<=g.val?g.color:"rgba(255,255,255,0.08)"}})))
-        )
-      )
-    ),
-    ...[{key:"highlights",icon:"✅",label:"Destaques"},{key:"challenges",icon:"💪",label:"Desafios"},{key:"grateful",icon:"🙏",label:"Gratidão"},{key:"notes",icon:"📝",label:"Notas"}]
-      .filter(f=>entry[f.key])
-      .map(f=>h('div',{key:f.key,style:{background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.06)",borderRadius:14,padding:"13px 15px",marginBottom:10}},
-        h('div',{style:{fontSize:11,color:"#64748b",fontWeight:700,textTransform:"uppercase",letterSpacing:"1px",marginBottom:6}},`${f.icon} ${f.label}`),
-        h('div',{style:{fontSize:13,color:"#e2e8f0",lineHeight:1.6}},entry[f.key])
-      ))
-  );
-}
-
-// ─── REWARDS ───────────────────────────────────────────────────────────────
-function RewardsScreen({coins,rewards,redeemedRewards,redeemReward}) {
-  return h('div',null,
-    h('div',{style:{fontWeight:800,fontSize:17,color:"#f1f5f9",marginBottom:4}},"Recompensas 🎁"),
-    h('div',{style:{fontSize:12,color:"#64748b",marginBottom:16}},"Você tem ",h('span',{style:{color:"#fbbf24",fontWeight:800}},`${coins}🪙`)," moedas"),
-    ...rewards.map(r=>{
-      const ok=coins>=r.cost;
-      return h('div',{key:r.id,style:{display:"flex",alignItems:"center",gap:14,background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.06)",borderRadius:14,padding:"15px",marginBottom:9,opacity:ok?1:0.5}},
-        h('div',{style:{fontSize:30}},r.icon),
-        h('div',{style:{flex:1}},
-          h('div',{style:{fontWeight:700,fontSize:13,color:"#f1f5f9"}},r.label),
-          h('div',{style:{fontSize:12,color:"#fbbf24",marginTop:2,fontWeight:700}},`${r.cost}🪙`)
-        ),
-        h('button',{onClick:()=>redeemReward(r),disabled:!ok,style:{background:ok?"linear-gradient(135deg,#d97706,#f59e0b)":"rgba(255,255,255,0.08)",color:ok?"#fff":"#475569",borderRadius:10,padding:"8px 14px",fontSize:12,fontWeight:700,boxShadow:ok?"0 2px 10px rgba(245,158,11,0.35)":"none"}},ok?"Resgatar":"🔒")
-      );
-    }),
-    redeemedRewards.length>0&&h('div',{style:{marginTop:20}},
-      h('div',{style:{fontWeight:700,fontSize:12,color:"#475569",marginBottom:8}},"Histórico"),
-      ...redeemedRewards.slice(-5).reverse().map((r,i)=>h('div',{key:i,style:{display:"flex",gap:10,fontSize:12,color:"#64748b",marginBottom:5}},
-        h('span',null,r.icon),h('span',{style:{flex:1}},r.label),h('span',null,r.date)
-      ))
-    )
-  );
-}
-
-// ─── APP ROOT ──────────────────────────────────────────────────────────────
-function App() {
-  const [screen,setScreen]         = useState("loading");
-  const [xp,setXp]                 = useState(0);
-  const [coins,setCoins]           = useState(0);
-  const [quests,setQuests]         = useState(DEFAULT_QUESTS);
-  const [completed,setCompleted]   = useState({});
-  const [streak,setStreak]         = useState(0);
-  const [totalDone,setTotalDone]   = useState(0);
-  const [redeemedRewards,setRedeemedRewards] = useState([]);
-  const [flash,setFlash]           = useState(null);
-  const [avatar,setAvatar]         = useState(null);
-  const [charDraft,setCharDraft]   = useState({name:"",avatarClass:"corredor",face:"🧑",bio:"",stats:{forca:5,mente:5,energia:5,disciplina:5,saude:5,social:5}});
-  const [diary,setDiary]           = useState([]);
-  const [diaryDraft,setDiaryDraft] = useState(null);
-  const [viewEntry,setViewEntry]   = useState(null);
-  const [form,setForm]             = useState({title:"",category:"treino",difficulty:"medio",recurring:true});
-
-  useEffect(()=>{
-    const s  = lsGet("liferpg-state");
-    if(s){ setXp(s.xp??0);setCoins(s.coins??0);setStreak(s.streak??0);setTotalDone(s.totalDone??0);setCompleted(s.completed??{});setRedeemedRewards(s.redeemedRewards??[]); }
-    const q  = lsGet("liferpg-quests");
-    if(q?.length) setQuests(q);
-    const av = lsGet("liferpg-avatar");
-    if(av){ setAvatar(av); setScreen("home"); } else { setScreen("boot"); }
-    const dj = lsGet("liferpg-diary");
-    if(dj) setDiary(dj);
-  },[]);
-
-  function showFlash(msg,type="success"){ setFlash({msg,type}); setTimeout(()=>setFlash(null),2400); }
-
-  const today          = todayKey();
-  const todayCompleted = completed[today]??[];
-  const lvl            = getLevel(xp);
-  const progress       = xpToNext(xp);
-  const charClass      = avatar?AVATAR_CLASSES.find(c=>c.id===avatar.avatarClass):null;
-  const todayDiary     = diary.find(e=>e.date===today);
-
-  function completeQuest(quest){
-    const todayList=completed[today]??[];
-    if(todayList.includes(quest.id)) return;
-    const diff=DIFFICULTY[quest.difficulty];
-    const gain=Math.round(diff.xp*(charClass?.bonusCat===quest.category?1.2:1));
-    const coinGain=Math.floor(gain/5);
-    const newXp=xp+gain,newCoins=coins+coinGain,newTotalDone=totalDone+1;
-    const newCompleted={...completed,[today]:[...todayList,quest.id]};
-    const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
-    const yKey=yesterday.toISOString().slice(0,10);
-    const newStreak=completed[yKey]?.length?streak+1:(todayList.length===0?1:streak+1);
-    if(avatar){
-      const statMap={treino:"forca",alimentacao:"saude",trabalho:"mente",saude:"saude",habito:"disciplina",social:"social"};
-      const s=statMap[quest.category];
-      if(s){ const na={...avatar,stats:{...avatar.stats,[s]:Math.min(10,avatar.stats[s]+0.2)}}; setAvatar(na); lsSet("liferpg-avatar",na); }
-    }
-    setXp(newXp);setCoins(newCoins);setStreak(newStreak);setTotalDone(newTotalDone);setCompleted(newCompleted);
-    lsSet("liferpg-state",{xp:newXp,coins:newCoins,streak:newStreak,totalDone:newTotalDone,completed:newCompleted,redeemedRewards});
-    showFlash(`+${gain} XP  +${coinGain}🪙${charClass?.bonusCat===quest.category?" ✨BÔNUS!":""}`);
-  }
-
-  function addQuest(){
-    if(!form.title.trim()) return;
-    const newQ={id:"q_"+Date.now(),...form};
-    const updated=[...quests,newQ];
-    setQuests(updated);lsSet("liferpg-quests",updated);
-    setForm({title:"",category:"treino",difficulty:"medio",recurring:true});
-    setScreen("quests");showFlash("Missão criada! ⚔️");
-  }
-  function deleteQuest(id){ const u=quests.filter(q=>q.id!==id);setQuests(u);lsSet("liferpg-quests",u); }
-
-  function redeemReward(r){
-    if(coins<r.cost){ showFlash("Moedas insuficientes 😅","error"); return; }
-    const nc=coins-r.cost,nr=[...redeemedRewards,{...r,date:today}];
-    setCoins(nc);setRedeemedRewards(nr);
-    lsSet("liferpg-state",{xp,coins:nc,streak,totalDone,completed,redeemedRewards:nr});
-    showFlash(`${r.icon} Recompensa resgatada!`);
-  }
-
-  function saveAvatar(){
-    lsSet("liferpg-avatar",charDraft);setAvatar(charDraft);setScreen("home");showFlash("Personagem salvo! 🎉");
-  }
-
-  function saveDiaryEntry(){
-    if(!diaryDraft) return;
-    const entry={...diaryDraft,id:"d_"+Date.now(),date:today,questsDone:todayCompleted.length};
-    const newDiary=[...diary.filter(e=>e.date!==today),entry].sort((a,b)=>b.date.localeCompare(a.date));
-    setDiary(newDiary);lsSet("liferpg-diary",newDiary);
-    setDiaryDraft(null);setScreen("diary");showFlash("Diário salvo! 📓");
-  }
-
-  function exportDayToObsidian(entry){
-    const cls=AVATAR_CLASSES.find(c=>c.id===avatar?.avatarClass);
-    const lines=[
-      "---",`tags: [life-rpg, diario, rotina]`,`data: ${entry.date}`,
-      `humor: ${entry.mood}/4`,`energia: ${entry.energy}/4`,`foco: ${entry.focus}/4`,`missoes: ${entry.questsDone}`,"---","",
-      `# 📓 ${fmtDate(entry.date)}`,"",
-      `> **Personagem:** ${avatar?.face??""} ${avatar?.name??"Herói"} · ${cls?.label??""} · Nível ${lvl}`,"",
-      "## 🌡️ Como foi o dia",
-      `| | |`,`|---|---|`,
-      `| Humor | ${MOOD_LABELS[entry.mood]} |`,
-      `| Energia | ${ENERGY_LABELS[entry.energy]} |`,
-      `| Foco | ${FOCUS_LABELS[entry.focus]} |`,
-      `| Missões feitas | ${entry.questsDone} |`,"",
-      "## ✅ Destaques",entry.highlights||"_Nada registrado_","",
-      "## 💪 Desafios",entry.challenges||"_Nada registrado_","",
-      "## 🙏 Gratidão",entry.grateful||"_Nada registrado_","",
-      "## 📝 Notas livres",entry.notes||"_Nada registrado_","",
-      "---","*Gerado pelo Life RPG*"
-    ];
-    downloadMD(`${entry.date}-diario.md`,lines.join("\n"));
-    showFlash("Arquivo .md baixado! 📂");
-  }
-
-  function exportAllObsidian(){
-    if(!diary.length){ showFlash("Nenhuma entrada ainda","error"); return; }
-    const cls=AVATAR_CLASSES.find(c=>c.id===avatar?.avatarClass);
-    const lines=["---","tags: [life-rpg, diario]","---","",`# 🗡️ Diário de ${avatar?.name??"Herói"}`,`> ${cls?.label??""} · Nível ${lvl} · ${totalDone} missões concluídas`,""];
-    diary.forEach(e=>{
-      lines.push(`## ${fmtDate(e.date)}`);
-      lines.push(`**Humor:** ${MOOD_LABELS[e.mood]}  |  **Energia:** ${ENERGY_LABELS[e.energy]}  |  **Foco:** ${FOCUS_LABELS[e.focus]}  |  **Missões:** ${e.questsDone}`);
-      if(e.highlights) lines.push(`\n**Destaques:** ${e.highlights}`);
-      if(e.challenges) lines.push(`**Desafios:** ${e.challenges}`);
-      if(e.grateful)   lines.push(`**Gratidão:** ${e.grateful}`);
-      if(e.notes)      lines.push(`**Notas:** ${e.notes}`);
-      lines.push("");
-    });
-    downloadMD("life-rpg-diario-completo.md",lines.join("\n"));
-    showFlash("Diário completo exportado! 📂");
-  }
-
-  // ── Loading ──
-  if(screen==="loading") return h('div',{style:{background:"#0a0a0f",minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center"}},
-    h('div',{style:{color:"#c084fc",fontSize:18,animation:"pulse 1.5s infinite"}},"⚔️ Carregando aventura...")
-  );
-
-  // ── Boot / Char Creation ──
-  if(screen==="boot"||screen==="charEdit") return h('div',{style:{background:"#0a0a0f",minHeight:"100vh"}},
-    h(CharCreation,{draft:charDraft,setDraft:setCharDraft,onSave:saveAvatar,onCancel:screen==="charEdit"?()=>setScreen("char"):null,isEdit:screen==="charEdit"})
-  );
-
-  // ── Main App ──
+function renderHeader(){
+  const h=document.getElementById("header");
+  if(S.screen==="loading"||S.screen==="boot"||S.screen==="charEdit"){h.innerHTML="";return;}
+  const lvl=getLevel(S.xp),prog=xpProgress(S.xp),cls=getClass();
+  const clsColor=cls?.color||"#c084fc";
   const navItems=[
-    {id:"home",   label:"Home",   icon:"🏠"},
-    {id:"char",   label:"Herói",  icon:avatar?.face??"🧑"},
-    {id:"quests", label:"Missões",icon:"⚔️"},
-    {id:"diary",  label:"Diário", icon:"📓"},
+    {id:"home",  label:"Home",   icon:"🏠"},
+    {id:"char",  label:"Herói",  icon:S.avatar?.face||"🧑"},
+    {id:"quests",label:"Missões",icon:"⚔️"},
+    {id:"diary", label:"Diário", icon:"📓"},
     {id:"rewards",label:"Prêmios",icon:"🎁"},
   ];
+  const navHTML=navItems.map(t=>{
+    const active=S.screen===t.id||(t.id==="char"&&S.screen==="charEdit");
+    return `<button onclick="go('${t.id}')" style="flex:1;padding:7px 2px;border-radius:11px;font-size:10px;font-weight:700;
+      background:${active?`linear-gradient(135deg,${clsColor}cc,${clsColor}88)`:"transparent"};
+      color:${active?"#fff":"#475569"};transition:all 0.2s;box-shadow:${active?`0 2px 10px ${clsColor}44`:"none"}">
+      <div style="font-size:17px;margin-bottom:1px">${t.icon}</div>${t.label}
+    </button>`;
+  }).join("");
 
-  return h('div',{style:{background:"#0a0a0f",minHeight:"100vh",position:"relative"}},
-    // BG glows
-    h('div',{style:{position:"fixed",top:-120,left:-80,width:300,height:300,borderRadius:"50%",background:"radial-gradient(circle,rgba(192,132,252,0.1) 0%,transparent 70%)",pointerEvents:"none",zIndex:0}}),
-    h('div',{style:{position:"fixed",bottom:-80,right:-60,width:250,height:250,borderRadius:"50%",background:"radial-gradient(circle,rgba(96,165,250,0.08) 0%,transparent 70%)",pointerEvents:"none",zIndex:0}}),
-
-    h(Flash,{flash}),
-
-    // Header
-    h('div',{style:{position:"relative",zIndex:1,padding:"18px 18px 0"}},
-      h('div',{style:{display:"flex",alignItems:"center",gap:12,marginBottom:14}},
-        h('div',{onClick:()=>setScreen("char"),style:{width:56,height:56,borderRadius:16,flexShrink:0,cursor:"pointer",
-          background:charClass?`linear-gradient(135deg,${charClass.color}88,${charClass.color}33)`:"linear-gradient(135deg,#7c3aed,#c084fc)",
-          border:`2px solid ${charClass?.color??"#c084fc"}66`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:26,
-          boxShadow:`0 0 18px ${charClass?.color??"#c084fc"}44`}},avatar?.face??"🧑"),
-        h('div',{style:{flex:1}},
-          h('div',{style:{fontSize:10,color:"#64748b",textTransform:"uppercase",letterSpacing:"1.5px",fontWeight:700}},`Nível ${lvl} · ${TITLES[lvl]} · ${charClass?.label??""}`),
-          h('div',{style:{fontWeight:800,fontSize:15,color:"#f1f5f9"}},avatar?.name??"Herói"),
-          h('div',{style:{background:"#1e1b2e",borderRadius:99,height:6,overflow:"hidden",marginTop:5}},
-            h('div',{style:{height:"100%",borderRadius:99,transition:"width 0.6s ease",background:`linear-gradient(90deg,${charClass?.color??"#7c3aed"},#c084fc)`,width:`${progress.pct}%`}})),
-          h('div',{style:{fontSize:9,color:"#475569",marginTop:2}},`${progress.current}/${progress.needed} XP`)
-        ),
-        h('div',{style:{display:"flex",flexDirection:"column",alignItems:"center",gap:2}},
-          h('div',{style:{fontSize:10,color:"#fbbf24",fontWeight:800}},`🪙 ${coins}`),
-          h('div',{style:{fontSize:10,color:"#f97316",fontWeight:800}},`🔥 ${streak}d`)
-        )
-      ),
-      h('div',{style:{display:"flex",gap:3,background:"rgba(255,255,255,0.03)",borderRadius:14,padding:3,marginBottom:2}},
-        ...navItems.map(tab=>h('button',{key:tab.id,onClick:()=>setScreen(tab.id),style:{flex:1,padding:"7px 2px",borderRadius:11,fontSize:10,fontWeight:700,
-          background:[tab.id,"char","charEdit"].includes(screen)&&tab.id===(["charEdit"].includes(screen)?"char":screen)?`linear-gradient(135deg,${charClass?.color??"#7c3aed"}cc,${charClass?.color??"#9333ea"}88)`:"transparent",
-          color:[tab.id].includes(screen)||("char"===tab.id&&screen==="charEdit")?"#fff":"#475569",transition:"all 0.2s"}},
-          h('div',{style:{fontSize:17,marginBottom:1}},tab.icon),tab.label
-        ))
-      )
-    ),
-
-    // Content
-    h('div',{style:{position:"relative",zIndex:1,padding:"14px 18px 90px",overflowY:"auto"}},
-      screen==="home" && h(HomeScreen,{quests,todayCompleted,streak,totalDone,xp,lvl,todayDiary,completeQuest,setScreen,charClass,avatar}),
-      screen==="char" && h(CharScreen,{avatar,lvl,xp,totalDone,streak,charClass,todayCompleted,quests,onEdit:()=>{setCharDraft({...avatar,stats:{...avatar.stats}});setScreen("charEdit");}}),
-      screen==="quests" && h(QuestsScreen,{quests,todayCompleted,deleteQuest,setScreen}),
-      screen==="add"    && h(AddQuestScreen,{form,setForm,addQuest,setScreen,charClass}),
-      screen==="diary"  && h(DiaryScreen,{diary,todayDiary,today,setScreen,setDiaryDraft,viewEntry:e=>{setViewEntry(e);setScreen("diaryView");},exportAll:exportAllObsidian,avatar}),
-      screen==="diaryNew" && h(DiaryNewScreen,{draft:diaryDraft,setDraft:setDiaryDraft,onSave:saveDiaryEntry,onCancel:()=>setScreen("diary"),todayCompleted,quests}),
-      screen==="diaryView" && viewEntry && h(DiaryViewScreen,{entry:viewEntry,onBack:()=>setScreen("diary"),onExport:()=>exportDayToObsidian(viewEntry)}),
-      screen==="rewards" && h(RewardsScreen,{coins,rewards:REWARDS,redeemedRewards,redeemReward})
-    )
-  );
+  h.style.cssText="position:relative;z-index:1;padding:18px 18px 0";
+  h.innerHTML=`
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+      <div onclick="go('char')" style="width:56px;height:56px;border-radius:16px;flex-shrink:0;cursor:pointer;
+        background:linear-gradient(135deg,${clsColor}88,${clsColor}33);
+        border:2px solid ${clsColor}66;display:flex;align-items:center;justify-content:center;
+        font-size:26px;box-shadow:0 0 18px ${clsColor}44">${S.avatar?.face||"🧑"}</div>
+      <div style="flex:1">
+        <div style="font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:1.5px;font-weight:700">
+          Nível ${lvl} · ${TITLES[lvl]} · ${cls?.label||""}</div>
+        <div style="font-weight:800;font-size:15px;color:#f1f5f9">${esc(S.avatar?.name||"Herói")}</div>
+        <div class="xp-bar-track" style="margin-top:5px">
+          <div class="xp-bar-fill" style="width:${prog.pct}%;background:linear-gradient(90deg,${clsColor},#c084fc)"></div>
+        </div>
+        <div style="font-size:9px;color:#475569;margin-top:2px">${prog.cur}/${prog.need} XP</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:2px">
+        <div style="font-size:10px;color:#fbbf24;font-weight:800">🪙 ${S.coins}</div>
+        <div style="font-size:10px;color:#f97316;font-weight:800">🔥 ${S.streak}d</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:3px;background:rgba(255,255,255,0.03);border-radius:14px;padding:3px;margin-bottom:2px">
+      ${navHTML}
+    </div>`;
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+function go(screen){S.screen=screen;render();}
+
+// ── SCREENS ──────────────────────────────────────────────────────────────
+function renderScreen(el){
+  switch(S.screen){
+    case "home":    renderHome(el);break;
+    case "char":    renderChar(el);break;
+    case "quests":  renderQuests(el);break;
+    case "add":     renderAdd(el);break;
+    case "diary":   renderDiary(el);break;
+    case "diaryNew":renderDiaryNew(el);break;
+    case "diaryView":renderDiaryView(el);break;
+    case "rewards": renderRewards(el);break;
+  }
+}
+
+// ── HOME ──────────────────────────────────────────────────────────────────
+function renderHome(el){
+  const cls=getClass(),clsColor=cls?.color||"#7c3aed";
+  const done=todayDone(),total=S.quests.length;
+  const pct=Math.round((done.length/Math.max(1,total))*100);
+  const lvl=getLevel(S.xp);
+  const C=2*Math.PI*30;
+  const offset=C*(1-pct/100);
+  const td=todayDiary();
+
+  let questsHTML=S.quests.map(q=>{
+    const isDone=done.includes(q.id);
+    const cat=CATS[q.cat],diff=DIFF[q.diff];
+    const isBonus=cls?.bonus===q.cat;
+    const xpVal=isBonus?Math.round(diff.xp*1.2):diff.xp;
+    return `<div onclick="completeQuest('${q.id}')" style="display:flex;align-items:center;gap:12px;
+      background:${isDone?"rgba(74,222,128,0.07)":"rgba(255,255,255,0.04)"};
+      border:1px solid ${isDone?"rgba(74,222,128,0.25)":"rgba(255,255,255,0.06)"};
+      border-radius:14px;padding:13px 14px;margin-bottom:9px;
+      cursor:${isDone?"default":"pointer"};opacity:${isDone?0.7:1};transition:all 0.2s">
+      <div style="width:42px;height:42px;border-radius:11px;flex-shrink:0;
+        background:${isDone?"rgba(74,222,128,0.15)":`${cat.color}18`};
+        border:1.5px solid ${isDone?"#4ade8044":cat.color+"33"};
+        display:flex;align-items:center;justify-content:center;font-size:20px">
+        ${isDone?"✅":cat.icon}</div>
+      <div style="flex:1">
+        <div style="font-weight:700;font-size:13px;color:${isDone?"#4ade80":"#f1f5f9"};
+          text-decoration:${isDone?"line-through":"none"}">
+          ${esc(q.title)} ${isBonus&&!isDone?`<span style="font-size:10px;color:${cls.color}">✨</span>`:""}
+        </div>
+        <div style="font-size:10px;color:#475569;margin-top:2px">
+          <span style="color:${cat.color}">${cat.label}</span> · 
+          <span style="color:${diff.color}">+${xpVal} XP</span>
+          ${isBonus?`<span style="color:${cls.color}"> (bônus!)</span>`:""}
+        </div>
+      </div>
+      ${!isDone?`<div style="background:${diff.color}18;border:1px solid ${diff.color}44;color:${diff.color};border-radius:8px;padding:3px 9px;font-size:10px;font-weight:700">${diff.label}</div>`:""}
+    </div>`;
+  }).join("");
+
+  if(!S.quests.length) questsHTML=`<div style="color:#475569;text-align:center;padding:32px 0">
+    Nenhuma missão ainda.<br>
+    <button onclick="go('add')" style="margin-top:12px;color:${clsColor};font-weight:700;font-size:13px">+ Criar primeira missão</button>
+  </div>`;
+
+  el.innerHTML=`
+    <div style="background:linear-gradient(135deg,${clsColor}22,rgba(0,0,0,0));border:1px solid ${clsColor}33;
+      border-radius:20px;padding:18px;margin-bottom:14px;display:flex;align-items:center;gap:16px">
+      <div style="position:relative;width:72px;height:72px;flex-shrink:0">
+        <svg width="72" height="72" style="transform:rotate(-90deg)">
+          <circle cx="36" cy="36" r="30" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="6"/>
+          <circle cx="36" cy="36" r="30" fill="none" stroke="${clsColor}" stroke-width="6"
+            stroke-dasharray="${C}" stroke-dashoffset="${offset}" stroke-linecap="round"
+            style="transition:stroke-dashoffset 0.8s ease;filter:drop-shadow(0 0 6px ${clsColor}88)"/>
+        </svg>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+          <span style="font-weight:900;font-size:16px;color:#f1f5f9">${pct}%</span>
+        </div>
+      </div>
+      <div style="flex:1">
+        <div style="font-weight:800;font-size:16px;color:#f1f5f9">Hoje</div>
+        <div style="font-size:12px;color:#64748b;margin-top:2px">${done.length}/${total} missões · Nível ${lvl}</div>
+        <div style="display:flex;gap:12px;margin-top:8px">
+          <span style="font-size:12px;color:#f97316;font-weight:700">🔥 ${S.streak} dias</span>
+          <span style="font-size:12px;color:#4ade80;font-weight:700">✅ ${S.totalDone} feitas</span>
+        </div>
+      </div>
+    </div>
+
+    ${!td?`<button onclick="openDiaryNew()" style="width:100%;margin-bottom:14px;padding:12px 16px;border-radius:14px;
+      background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.25);color:#fbbf24;font-size:12px;font-weight:700;
+      text-align:left;display:flex;align-items:center;gap:10px">
+      <span style="font-size:20px">📓</span><span>Registrar como foi o dia até agora →</span>
+    </button>`:
+    `<div style="margin-bottom:14px;padding:10px 16px;border-radius:14px;
+      background:rgba(74,222,128,0.07);border:1px solid rgba(74,222,128,0.2);
+      display:flex;align-items:center;gap:10px;font-size:12px;color:#4ade80">
+      <span style="font-size:18px">📓</span>
+      <span style="font-weight:700">Diário registrado hoje ✓</span>
+      <span style="color:#64748b;margin-left:auto">${MOOD_L[td.mood]}</span>
+    </div>`}
+
+    <div style="font-weight:800;font-size:15px;color:#f1f5f9;margin-bottom:10px">Missões do Dia</div>
+    ${questsHTML}`;
+}
+
+function completeQuest(id){
+  const td=today(),done=S.completed[td]||[];
+  if(done.includes(id))return;
+  const q=S.quests.find(q=>q.id===id);if(!q)return;
+  const cls=getClass(),diff=DIFF[q.diff];
+  const gain=Math.round(diff.xp*(cls?.bonus===q.cat?1.2:1));
+  const coinGain=Math.floor(gain/5);
+  S.xp+=gain;S.coins+=coinGain;S.totalDone++;
+  S.completed={...S.completed,[td]:[...done,id]};
+  const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
+  const yk=yesterday.toISOString().slice(0,10);
+  S.streak=(S.completed[yk]?.length)?S.streak+1:(done.length===0?1:S.streak+1);
+  if(S.avatar){
+    const sm={treino:"forca",alimentacao:"saude",trabalho:"mente",saude:"saude",habito:"disciplina",social:"social"};
+    const sk=sm[q.cat];
+    if(sk){S.avatar.stats[sk]=Math.min(10,S.avatar.stats[sk]+0.2);lsSet("lrpg-avatar",S.avatar);}
+  }
+  saveState();
+  flash(`+${gain} XP  +${coinGain}🪙${cls?.bonus===q.cat?" ✨BÔNUS!":""}`);
+  render();
+}
+
+// ── CHAR CREATION ─────────────────────────────────────────────────────────
+function renderCharCreation(el){
+  const step=S.charStep,draft=S.charDraft;
+  const cls=CLASSES.find(c=>c.id===draft.cls)||CLASSES[0];
+  const stepIcons=["🧑‍🎨","⚔️","📊","📖"];
+  const stepTitles=["Identidade","Escolha sua Classe","Atributos Iniciais","Sua História"];
+  const dots=[0,1,2,3].map(i=>`<div style="width:${i===step?24:8}px;height:8px;border-radius:99px;
+    background:${i<=step?cls.color:"rgba(255,255,255,0.1)"};transition:all 0.3s"></div>`).join("");
+
+  let body="";
+
+  if(step===0){
+    const facesHTML=FACES.map(f=>`<button onclick="setDraftFace('${f}')" style="font-size:32px;padding:10px;border-radius:12px;
+      background:${draft.face===f?"rgba(192,132,252,0.2)":"rgba(255,255,255,0.04)"};
+      border:2px solid ${draft.face===f?"#c084fc":"rgba(255,255,255,0.06)"};transition:all 0.15s">${f}</button>`).join("");
+    body=`
+      <div class="label">Nome do personagem</div>
+      <input class="input-field" id="draft-name" value="${esc(draft.name)}" placeholder="Como você quer ser chamado?" style="margin-bottom:18px" oninput="S.charDraft.name=this.value">
+      <div class="label">Escolha seu avatar</div>
+      <div class="grid-2" style="grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:24px">${facesHTML}</div>
+      <button onclick="nextStep()" class="btn-primary" ${!draft.name.trim()?"disabled style='opacity:0.5'":""}>Continuar →</button>
+      ${S.screen==="charEdit"?`<button onclick="go('char')" class="btn-secondary" style="margin-top:8px">Cancelar</button>`:""}`;
+  }
+
+  if(step===1){
+    const clsHTML=CLASSES.map(c=>`<button onclick="setDraftCls('${c.id}')" style="display:flex;align-items:center;gap:14px;
+      padding:14px 16px;border-radius:14px;text-align:left;width:100%;margin-bottom:10px;
+      background:${draft.cls===c.id?`${c.color}22`:"rgba(255,255,255,0.04)"};
+      border:2px solid ${draft.cls===c.id?c.color:"rgba(255,255,255,0.07)"};color:#f1f5f9">
+      <div style="font-size:30px;width:40px;text-align:center">${c.icon}</div>
+      <div style="flex:1;text-align:left">
+        <div style="font-weight:800;font-size:14px;color:${draft.cls===c.id?c.color:"#f1f5f9"}">${c.label}</div>
+        <div style="font-size:11px;color:#64748b;margin-top:2px">${c.desc}</div>
+        <div style="font-size:10px;color:${c.color};margin-top:4px">✨ Bônus em: ${CATS[c.bonus]?.label}</div>
+      </div>
+      ${draft.cls===c.id?`<div style="color:${c.color};font-size:20px">✓</div>`:""}
+    </button>`).join("");
+    body=`${clsHTML}
+      <button onclick="nextStep()" class="btn-primary">Continuar →</button>
+      <button onclick="prevStep()" class="btn-secondary" style="margin-top:8px">← Voltar</button>`;
+  }
+
+  if(step===2){
+    const statsHTML=Object.entries(STAT_N).map(([k,label])=>`
+      <div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+          <span style="font-size:12px;font-weight:700;color:#94a3b8">${label}</span>
+          <span style="font-size:13px;font-weight:800;color:${cls.color}" id="stat-val-${k}">${draft.stats[k]}</span>
+        </div>
+        <input type="range" min="1" max="10" value="${draft.stats[k]}" 
+          style="accent-color:${cls.color}"
+          oninput="setStat('${k}',this.value)">
+      </div>`).join("");
+    body=`<div class="card" style="margin-bottom:20px">
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:12px">Distribua seus pontos iniciais (1–10). Crescem com missões!</div>
+        ${statsHTML}
+      </div>
+      <button onclick="nextStep()" class="btn-primary">Continuar →</button>
+      <button onclick="prevStep()" class="btn-secondary" style="margin-top:8px">← Voltar</button>`;
+  }
+
+  if(step===3){
+    body=`
+      <div class="label">Bio / motivação (opcional)</div>
+      <textarea class="input-field" id="draft-bio" rows="4" placeholder="Por que você quer mudar? O que te motiva?" 
+        style="margin-bottom:18px" oninput="S.charDraft.bio=this.value">${esc(draft.bio)}</textarea>
+      <div style="background:linear-gradient(135deg,${cls.color}22,rgba(0,0,0,0));border:1px solid ${cls.color}44;
+        border-radius:16px;padding:20px;text-align:center;margin-bottom:20px">
+        <div style="font-size:52px">${draft.face}</div>
+        <div style="font-weight:900;font-size:20px;color:#f1f5f9;margin-top:6px">${esc(draft.name)}</div>
+        <div style="font-size:13px;color:${cls.color};margin-top:2px">${cls.icon} ${cls.label}</div>
+        ${draft.bio?`<div style="font-size:11px;color:#94a3b8;margin-top:8px;font-style:italic">"${esc(draft.bio)}"</div>`:""}
+      </div>
+      <button onclick="saveAvatar()" style="width:100%;padding:16px;border-radius:14px;font-size:15px;font-weight:900;
+        background:linear-gradient(135deg,${cls.color},${cls.color}99);color:#fff;
+        box-shadow:0 4px 24px ${cls.color}55;margin-bottom:10px">
+        ${S.screen==="charEdit"?"Salvar Alterações ✓":"Começar Aventura! ⚔️"}
+      </button>
+      <button onclick="prevStep()" class="btn-secondary">← Voltar</button>
+      ${S.screen==="charEdit"?`<button onclick="go('char')" class="btn-secondary">Cancelar</button>`:""}`;
+  }
+
+  el.innerHTML=`<div style="padding:24px 20px 80px">
+    <div style="text-align:center;margin-bottom:24px">
+      <div style="font-size:40px;margin-bottom:8px">${stepIcons[step]}</div>
+      <div style="font-weight:900;font-size:22px;color:#f1f5f9">${S.screen==="charEdit"?"Editar Personagem":"Criar Personagem"}</div>
+      <div style="color:#64748b;font-size:12px;margin-top:4px">${stepTitles[step]}</div>
+      <div style="display:flex;justify-content:center;gap:6px;margin-top:14px">${dots}</div>
+    </div>
+    ${body}
+  </div>`;
+}
+
+function setDraftFace(f){S.charDraft.face=f;render();}
+function setDraftCls(id){S.charDraft.cls=id;render();}
+function setStat(k,v){S.charDraft.stats[k]=Number(v);const el=document.getElementById("stat-val-"+k);if(el)el.textContent=v;}
+function nextStep(){
+  if(S.charStep===0&&!S.charDraft.name.trim())return;
+  S.charStep=Math.min(3,S.charStep+1);render();
+}
+function prevStep(){S.charStep=Math.max(0,S.charStep-1);render();}
+function saveAvatar(){
+  lsSet("lrpg-avatar",S.charDraft);S.avatar={...S.charDraft};S.screen="home";S.charStep=0;flash("Personagem salvo! 🎉");render();
+}
+
+// ── CHAR SCREEN ───────────────────────────────────────────────────────────
+function renderChar(el){
+  const av=S.avatar,cls=getClass(),lvl=getLevel(S.xp),prog=xpProgress(S.xp);
+  const clsColor=cls?.color||"#7c3aed";
+  const done=todayDone();
+  const moodIdx=Math.min(4,Math.floor(done.length/Math.max(1,S.quests.length)*5));
+  const statsHTML=Object.entries(STAT_N).map(([k,label])=>{
+    const val=Math.min(10,av.stats[k]+Math.floor(lvl*0.3));
+    return `<div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:12px;color:#94a3b8">${label}</span>
+        <span style="font-size:12px;font-weight:800;color:${clsColor}">${val.toFixed(1)}/10</span>
+      </div>
+      <div class="xp-bar-track"><div class="xp-bar-fill" style="width:${(val/10)*100}%;background:linear-gradient(90deg,${clsColor},#c084fc)"></div></div>
+    </div>`;
+  }).join("");
+
+  el.innerHTML=`
+    <div style="background:linear-gradient(145deg,${clsColor}22,rgba(0,0,0,0));border:1px solid ${clsColor}33;
+      border-radius:20px;padding:20px;margin-bottom:16px;text-align:center">
+      <div style="position:relative;display:inline-block;margin-bottom:8px">
+        <div style="font-size:72px;line-height:1">${av.face}</div>
+        <div style="position:absolute;bottom:-4px;right:-8px;font-size:20px;background:#0a0a0f;border-radius:99px;padding:2px 4px">${MOODS[moodIdx]}</div>
+      </div>
+      <div style="font-weight:900;font-size:22px;color:#f1f5f9">${esc(av.name)}</div>
+      <div style="font-size:13px;color:${clsColor};margin-top:2px;font-weight:700">${cls?.icon} ${cls?.label}</div>
+      <div style="font-size:11px;color:#64748b;margin-top:4px">Nível ${lvl} · ${TITLES[lvl]}</div>
+      ${av.bio?`<div style="font-size:11px;color:#94a3b8;margin-top:10px;font-style:italic;line-height:1.5">"${esc(av.bio)}"</div>`:""}
+      <div class="xp-bar-track" style="margin-top:14px">
+        <div class="xp-bar-fill" style="width:${prog.pct}%;background:linear-gradient(90deg,${clsColor},#c084fc)"></div>
+      </div>
+      <div style="font-size:10px;color:#475569;margin-top:4px">${prog.cur}/${prog.need} XP → Nível ${lvl+1}</div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div style="font-weight:800;font-size:13px;color:#94a3b8;margin-bottom:14px">⚙️ ATRIBUTOS</div>
+      ${statsHTML}
+      <div style="font-size:10px;color:#475569;margin-top:10px">✨ Bônus de classe: <span style="color:${clsColor}">${CATS[cls?.bonus]?.label}</span> (+20% XP)</div>
+    </div>
+    <div class="grid-3" style="margin-bottom:14px">
+      ${[{l:"Missões",v:S.totalDone,i:"✅",c:"#4ade80"},{l:"Sequência",v:S.streak+"d",i:"🔥",c:"#f97316"},{l:"XP Total",v:S.xp.toLocaleString(),i:"⚡",c:"#60a5fa"}].map(s=>
+        `<div class="card" style="text-align:center;padding:12px 8px">
+          <div style="font-size:20px">${s.i}</div>
+          <div style="font-weight:800;font-size:15px;color:${s.c};margin-top:2px">${s.v}</div>
+          <div style="font-size:9px;color:#475569;text-transform:uppercase;letter-spacing:0.8px">${s.l}</div>
+        </div>`).join("")}
+    </div>
+    <button onclick="editChar()" style="width:100%;padding:13px;border-radius:13px;font-size:13px;font-weight:800;
+      background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#94a3b8">✏️ Editar Personagem</button>`;
+}
+
+function editChar(){
+  S.charDraft={...S.avatar,stats:{...S.avatar.stats}};S.charStep=0;S.screen="charEdit";render();
+}
+
+// ── QUESTS ────────────────────────────────────────────────────────────────
+function renderQuests(el){
+  const done=todayDone();
+  const rows=S.quests.map(q=>{
+    const cat=CATS[q.cat],diff=DIFF[q.diff],isDone=done.includes(q.id);
+    return `<div style="display:flex;align-items:center;gap:12px;background:rgba(255,255,255,0.04);
+      border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:12px 14px;margin-bottom:9px">
+      <div style="width:34px;height:34px;border-radius:9px;background:${cat.color}18;
+        display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">${cat.icon}</div>
+      <div style="flex:1">
+        <div style="font-weight:700;font-size:13px;color:#f1f5f9">${esc(q.title)}</div>
+        <div style="font-size:10px;color:#475569;margin-top:1px">
+          <span style="color:${cat.color}">${cat.label}</span> · 
+          <span style="color:${diff.color}">+${diff.xp} XP</span> · 
+          ${q.rec?"🔄 Diária":"📌 Única"}
+        </div>
+      </div>
+      ${isDone?`<span style="font-size:16px">✅</span>`:""}
+      <button onclick="deleteQuest('${q.id}')" style="background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.25);
+        color:#f87171;border-radius:8px;width:28px;height:28px;font-size:14px;flex-shrink:0">×</button>
+    </div>`;
+  }).join("");
+  el.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div style="font-weight:800;font-size:17px;color:#f1f5f9">Missões ⚔️</div>
+      <button onclick="go('add')" style="background:linear-gradient(135deg,#7c3aed,#9333ea);color:#fff;
+        border-radius:10px;padding:8px 16px;font-size:12px;font-weight:700;box-shadow:0 2px 10px rgba(124,58,237,0.4)">+ Nova</button>
+    </div>
+    ${rows||`<div style="color:#475569;text-align:center;padding:40px 0">Nenhuma missão ainda.<br><button onclick="go('add')" style="margin-top:12px;color:#c084fc;font-weight:700;font-size:13px">+ Criar primeira</button></div>`}`;
+}
+
+function deleteQuest(id){
+  S.quests=S.quests.filter(q=>q.id!==id);
+  lsSet("lrpg-quests",S.quests);render();
+}
+
+// ── ADD QUEST ─────────────────────────────────────────────────────────────
+function renderAdd(el){
+  const cls=getClass();
+  const catBtns=Object.entries(CATS).map(([k,c])=>`
+    <button onclick="setForm('cat','${k}')" style="padding:10px 6px;border-radius:10px;font-size:11px;font-weight:700;
+      background:${S.form.cat===k?`${c.color}28`:"rgba(255,255,255,0.04)"};
+      border:1.5px solid ${S.form.cat===k?c.color:"rgba(255,255,255,0.07)"};
+      color:${S.form.cat===k?c.color:"#64748b"};transition:all 0.15s">
+      <div style="font-size:20px;margin-bottom:3px">${c.icon}</div>${c.label}
+      ${cls?.bonus===k?`<div style="font-size:8px;color:${cls.color};margin-top:1px">✨bônus</div>`:""}
+    </button>`).join("");
+  const diffBtns=Object.entries(DIFF).map(([k,d])=>`
+    <button onclick="setForm('diff','${k}')" style="flex:1;padding:10px 4px;border-radius:10px;font-size:10px;font-weight:700;
+      background:${S.form.diff===k?`${d.color}20`:"rgba(255,255,255,0.04)"};
+      border:1.5px solid ${S.form.diff===k?d.color:"rgba(255,255,255,0.07)"};
+      color:${S.form.diff===k?d.color:"#64748b"};transition:all 0.15s">
+      <div>${d.label}</div><div style="font-size:9px;margin-top:1px">+${d.xp}XP</div>
+    </button>`).join("");
+  el.innerHTML=`
+    <button onclick="go('quests')" class="back-btn">← Voltar</button>
+    <div style="font-weight:800;font-size:17px;color:#f1f5f9;margin-bottom:18px">Nova Missão ⚔️</div>
+    <div class="label">Nome</div>
+    <input class="input-field" id="quest-title" value="${esc(S.form.title)}" placeholder="Ex: Treinar 40 minutos" 
+      style="margin-bottom:16px" oninput="S.form.title=this.value">
+    <div class="label">Categoria</div>
+    <div class="grid-3" style="margin-bottom:16px">${catBtns}</div>
+    <div class="label">Dificuldade</div>
+    <div style="display:flex;gap:8px;margin-bottom:16px">${diffBtns}</div>
+    <div class="label">Frequência</div>
+    <div style="display:flex;gap:8px;margin-bottom:24px">
+      <button onclick="setForm('rec',true)" style="flex:1;padding:12px;border-radius:10px;font-size:12px;font-weight:700;
+        background:${S.form.rec?"rgba(192,132,252,0.18)":"rgba(255,255,255,0.04)"};
+        border:1.5px solid ${S.form.rec?"#c084fc":"rgba(255,255,255,0.07)"};color:${S.form.rec?"#c084fc":"#64748b"}">🔄 Diária</button>
+      <button onclick="setForm('rec',false)" style="flex:1;padding:12px;border-radius:10px;font-size:12px;font-weight:700;
+        background:${!S.form.rec?"rgba(192,132,252,0.18)":"rgba(255,255,255,0.04)"};
+        border:1.5px solid ${!S.form.rec?"#c084fc":"rgba(255,255,255,0.07)"};color:${!S.form.rec?"#c084fc":"#64748b"}">📌 Única</button>
+    </div>
+    <button onclick="addQuest()" class="btn-primary">Criar Missão ⚔️</button>`;
+}
+
+function setForm(k,v){S.form[k]=v;render();}
+function addQuest(){
+  const title=document.getElementById("quest-title")?.value||S.form.title;
+  if(!title.trim())return;
+  S.quests.push({id:"q_"+Date.now(),title:title.trim(),cat:S.form.cat,diff:S.form.diff,rec:S.form.rec});
+  lsSet("lrpg-quests",S.quests);
+  S.form={title:"",cat:"treino",diff:"medio",rec:true};
+  flash("Missão criada! ⚔️");go("quests");
+}
+
+// ── DIARY ─────────────────────────────────────────────────────────────────
+function renderDiary(el){
+  const td=today(),tdDiary=todayDiary();
+  const entries=S.diary.map(e=>`
+    <button onclick="viewDiary('${e.id}')" style="width:100%;display:flex;align-items:center;gap:12px;
+      background:${e.date===td?"rgba(251,191,36,0.08)":"rgba(255,255,255,0.04)"};
+      border:1px solid ${e.date===td?"rgba(251,191,36,0.25)":"rgba(255,255,255,0.06)"};
+      border-radius:14px;padding:13px 14px;margin-bottom:9px;text-align:left;color:#f1f5f9">
+      <div style="width:44px;height:44px;border-radius:11px;flex-shrink:0;
+        background:rgba(251,191,36,${0.08+e.mood*0.04});display:flex;align-items:center;justify-content:center;font-size:22px">
+        ${MOODS[e.mood]}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700;font-size:13px">${fmtDate(e.date)} ${e.date===td?`<span style="color:#fbbf24;font-size:10px">HOJE</span>`:""}</div>
+        <div style="font-size:10px;color:#475569;margin-top:2px">${MOOD_L[e.mood]} · Energia ${ENERGY_L[e.energy]} · ${e.questsDone} missões</div>
+        ${e.highlights?`<div style="font-size:11px;color:#64748b;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.highlights)}</div>`:""}
+      </div>
+      <div style="color:#475569;font-size:16px;flex-shrink:0">›</div>
+    </button>`).join("");
+
+  el.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <div style="font-weight:800;font-size:17px;color:#f1f5f9">Diário 📓</div>
+      <button onclick="exportAllMD()" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);
+        color:#94a3b8;border-radius:9px;padding:6px 12px;font-size:11px;font-weight:700">📥 Obsidian</button>
+    </div>
+    <div style="font-size:11px;color:#475569;margin-bottom:16px">Abra uma entrada e clique "Baixar .md" para exportar ao Obsidian</div>
+    ${!tdDiary?`<button onclick="openDiaryNew()" style="width:100%;margin-bottom:14px;padding:16px;border-radius:16px;
+      background:linear-gradient(135deg,rgba(251,191,36,0.15),rgba(251,191,36,0.05));
+      border:1px solid rgba(251,191,36,0.3);color:#fbbf24;font-size:13px;font-weight:800;
+      display:flex;align-items:center;justify-content:center;gap:10px">
+      <span style="font-size:24px">📝</span>Registrar o dia de hoje
+    </button>`:""}
+    ${entries||`<div style="color:#475569;text-align:center;padding:40px 0;font-size:13px">Nenhuma entrada ainda. Comece registrando hoje!</div>`}`;
+}
+
+function openDiaryNew(){
+  S.diaryDraft={mood:2,energy:2,focus:2,highlights:"",challenges:"",grateful:"",notes:""};
+  go("diaryNew");
+}
+
+function viewDiary(id){
+  S.viewEntry=S.diary.find(e=>e.id===id);
+  if(S.viewEntry)go("diaryView");
+}
+
+function renderDiaryNew(el){
+  if(!S.diaryDraft)return;
+  const d=S.diaryDraft;
+  const td=today(),done=todayDone();
+
+  function slider(label,key,labels,color){
+    return `<div style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:12px;font-weight:700;color:#94a3b8">${label}</span>
+        <span style="font-size:12px;font-weight:800;color:${color}" id="lbl-${key}">${labels[d[key]]}</span>
+      </div>
+      <input type="range" min="0" max="4" value="${d[key]}" style="accent-color:${color}"
+        oninput="updateDiarySlider('${key}',this.value,[${labels.map(l=>`'${l}'`).join(",")}],'${color}')">
+      <div style="display:flex;justify-content:space-between;margin-top:2px">
+        ${labels.map((l,i)=>`<span style="font-size:8px;color:${i===d[key]?color:"#334155"}">${l.split(" ")[0]}</span>`).join("")}
+      </div>
+    </div>`;
+  }
+
+  const fields=[
+    {key:"highlights",icon:"✅",label:"Destaques do dia",ph:"O que foi bem? O que te orgulha?"},
+    {key:"challenges",icon:"💪",label:"Desafios enfrentados",ph:"O que foi difícil? Como lidou?"},
+    {key:"grateful",  icon:"🙏",label:"Gratidão",ph:"Por 1-3 coisas pequenas ou grandes..."},
+    {key:"notes",     icon:"📝",label:"Notas livres",ph:"Pensamentos, observações, qualquer coisa..."},
+  ].map(f=>`
+    <div style="margin-bottom:14px">
+      <div class="label">${f.icon} ${f.label}</div>
+      <textarea class="input-field" rows="3" placeholder="${f.ph}" 
+        style="padding:12px 14px"
+        oninput="S.diaryDraft.${f.key}=this.value">${esc(d[f.key])}</textarea>
+    </div>`).join("");
+
+  el.innerHTML=`
+    <button onclick="go('diary')" class="back-btn">← Voltar</button>
+    <div style="font-weight:800;font-size:17px;color:#f1f5f9;margin-bottom:4px">📝 Como foi o dia?</div>
+    <div style="font-size:11px;color:#475569;margin-bottom:18px">
+      ${new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})} · ${done.length}/${S.quests.length} missões feitas
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      ${slider("😊 Humor geral","mood",MOOD_L,"#f472b6")}
+      ${slider("⚡ Nível de energia","energy",ENERGY_L,"#fbbf24")}
+      ${slider("🎯 Foco / TDAH","focus",FOCUS_L,"#60a5fa")}
+    </div>
+    ${fields}
+    <button onclick="saveDiary()" style="width:100%;padding:15px;border-radius:13px;font-size:14px;font-weight:800;
+      background:linear-gradient(135deg,#d97706,#f59e0b);color:#fff;
+      box-shadow:0 4px 20px rgba(217,119,6,0.4);margin-top:4px">Salvar no Diário 📓</button>`;
+}
+
+function updateDiarySlider(key,val,labels,color){
+  S.diaryDraft[key]=Number(val);
+  const lbl=document.getElementById("lbl-"+key);
+  if(lbl){lbl.textContent=labels[val];lbl.style.color=color;}
+  // update dots color
+  const parent=lbl?.closest("div")?.parentElement;
+  if(parent){
+    const dots=parent.querySelectorAll("span[style]");
+    dots.forEach((s,i)=>s.style.color=i===Number(val)?color:"#334155");
+  }
+}
+
+function saveDiary(){
+  const entry={...S.diaryDraft,id:"d_"+Date.now(),date:today(),questsDone:todayDone().length};
+  S.diary=[...S.diary.filter(e=>e.date!==today()),entry].sort((a,b)=>b.date.localeCompare(a.date));
+  lsSet("lrpg-diary",S.diary);S.diaryDraft=null;flash("Diário salvo! 📓");go("diary");
+}
+
+function renderDiaryView(el){
+  const e=S.viewEntry;if(!e)return;
+  const gauges=[
+    {label:"Humor", val:e.mood, labels:MOOD_L, color:"#f472b6"},
+    {label:"Energia",val:e.energy,labels:ENERGY_L,color:"#fbbf24"},
+    {label:"Foco",  val:e.focus, labels:FOCUS_L,  color:"#60a5fa"},
+  ].map(g=>`<div class="card" style="flex:1;text-align:center;padding:12px 8px">
+    <div style="font-weight:800;font-size:14px;color:${g.color}">${g.labels[g.val]}</div>
+    <div style="font-size:9px;color:#475569;text-transform:uppercase;letter-spacing:0.8px;margin-top:2px">${g.label}</div>
+    <div style="display:flex;justify-content:center;gap:2px;margin-top:6px">
+      ${[0,1,2,3,4].map(i=>`<div style="width:6px;height:6px;border-radius:99px;background:${i<=g.val?g.color:"rgba(255,255,255,0.08)"}"></div>`).join("")}
+    </div>
+  </div>`).join("");
+
+  const sections=[
+    {key:"highlights",icon:"✅",label:"Destaques"},
+    {key:"challenges",icon:"💪",label:"Desafios"},
+    {key:"grateful",  icon:"🙏",label:"Gratidão"},
+    {key:"notes",     icon:"📝",label:"Notas"},
+  ].filter(f=>e[f.key]).map(f=>`
+    <div class="card" style="margin-bottom:10px">
+      <div style="font-size:11px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">${f.icon} ${f.label}</div>
+      <div style="font-size:13px;color:#e2e8f0;line-height:1.6">${esc(e[f.key])}</div>
+    </div>`).join("");
+
+  el.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <button onclick="go('diary')" class="back-btn" style="margin:0">← Voltar</button>
+      <button onclick="exportDayMD()" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);
+        color:#94a3b8;border-radius:9px;padding:6px 12px;font-size:11px;font-weight:700">📥 Baixar .md</button>
+    </div>
+    <div style="text-align:center;margin-bottom:20px">
+      <div style="font-size:52px">${MOODS[e.mood]}</div>
+      <div style="font-weight:800;font-size:16px;color:#f1f5f9;margin-top:6px">${fmtDate(e.date)}</div>
+      <div style="font-size:11px;color:#64748b;margin-top:2px">${e.questsDone} missões concluídas</div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:16px">${gauges}</div>
+    ${sections}`;
+}
+
+// ── REWARDS ───────────────────────────────────────────────────────────────
+function renderRewards(el){
+  const rows=REWARDS.map(r=>{
+    const ok=S.coins>=r.cost;
+    return `<div style="display:flex;align-items:center;gap:14px;background:rgba(255,255,255,0.04);
+      border:1px solid rgba(255,255,255,0.06);border-radius:14px;padding:15px;margin-bottom:9px;opacity:${ok?1:0.5}">
+      <div style="font-size:30px">${r.icon}</div>
+      <div style="flex:1">
+        <div style="font-weight:700;font-size:13px;color:#f1f5f9">${r.label}</div>
+        <div style="font-size:12px;color:#fbbf24;margin-top:2px;font-weight:700">${r.cost}🪙</div>
+      </div>
+      <button onclick="redeemReward('${r.id}')" ${!ok?"disabled":""} style="
+        background:${ok?"linear-gradient(135deg,#d97706,#f59e0b)":"rgba(255,255,255,0.08)"};
+        color:${ok?"#fff":"#475569"};border-radius:10px;padding:8px 14px;font-size:12px;font-weight:700;
+        box-shadow:${ok?"0 2px 10px rgba(245,158,11,0.35)":"none"}">${ok?"Resgatar":"🔒"}</button>
+    </div>`;
+  }).join("");
+  const history=S.redeemedRewards.slice(-5).reverse().map(r=>`
+    <div style="display:flex;gap:10px;font-size:12px;color:#64748b;margin-bottom:5px">
+      <span>${r.icon}</span><span style="flex:1">${r.label}</span><span>${r.date}</span>
+    </div>`).join("");
+  el.innerHTML=`
+    <div style="font-weight:800;font-size:17px;color:#f1f5f9;margin-bottom:4px">Recompensas 🎁</div>
+    <div style="font-size:12px;color:#64748b;margin-bottom:16px">Você tem <span style="color:#fbbf24;font-weight:800">${S.coins}🪙</span> moedas</div>
+    ${rows}
+    ${history?`<div style="margin-top:20px"><div style="font-weight:700;font-size:12px;color:#475569;margin-bottom:8px">Histórico</div>${history}</div>`:""}`;
+}
+
+function redeemReward(id){
+  const r=REWARDS.find(r=>r.id===id);if(!r||S.coins<r.cost){flash("Moedas insuficientes 😅","error");return;}
+  S.coins-=r.cost;S.redeemedRewards.push({...r,date:today()});
+  saveState();flash(`${r.icon} Recompensa resgatada!`);render();
+}
+
+// ── EXPORT OBSIDIAN ───────────────────────────────────────────────────────
+function downloadMD(filename,content){
+  const a=document.createElement("a");
+  a.href="data:text/markdown;charset=utf-8,"+encodeURIComponent(content);
+  a.download=filename;a.click();
+}
+
+function exportDayMD(){
+  const e=S.viewEntry;if(!e)return;
+  const cls=getClass(),lvl=getLevel(S.xp);
+  const lines=[
+    "---",`tags: [life-rpg, diario, rotina]`,`data: ${e.date}`,
+    `humor: ${e.mood}/4`,`energia: ${e.energy}/4`,`foco: ${e.focus}/4`,`missoes: ${e.questsDone}`,"---","",
+    `# 📓 ${fmtDate(e.date)}`,"",
+    `> **Personagem:** ${S.avatar?.face||""} ${S.avatar?.name||"Herói"} · ${cls?.label||""} · Nível ${lvl}`,"",
+    "## 🌡️ Como foi o dia",
+    "| | |","|---|---|",
+    `| Humor | ${MOOD_L[e.mood]} |`,`| Energia | ${ENERGY_L[e.energy]} |`,
+    `| Foco | ${FOCUS_L[e.focus]} |`,`| Missões feitas | ${e.questsDone} |`,"",
+    "## ✅ Destaques",e.highlights||"_Nada registrado_","",
+    "## 💪 Desafios",e.challenges||"_Nada registrado_","",
+    "## 🙏 Gratidão",e.grateful||"_Nada registrado_","",
+    "## 📝 Notas livres",e.notes||"_Nada registrado_","",
+    "---","*Gerado pelo Life RPG*"
+  ];
+  downloadMD(`${e.date}-diario.md`,lines.join("\n"));
+  flash("Arquivo .md baixado! 📂");
+}
+
+function exportAllMD(){
+  if(!S.diary.length){flash("Nenhuma entrada ainda","error");return;}
+  const cls=getClass(),lvl=getLevel(S.xp);
+  const lines=["---","tags: [life-rpg, diario]","---","",
+    `# 🗡️ Diário de ${S.avatar?.name||"Herói"}`,
+    `> ${cls?.label||""} · Nível ${lvl} · ${S.totalDone} missões concluídas`,""];
+  S.diary.forEach(e=>{
+    lines.push(`## ${fmtDate(e.date)}`);
+    lines.push(`**Humor:** ${MOOD_L[e.mood]}  |  **Energia:** ${ENERGY_L[e.energy]}  |  **Foco:** ${FOCUS_L[e.focus]}  |  **Missões:** ${e.questsDone}`);
+    if(e.highlights)lines.push(`\n**Destaques:** ${e.highlights}`);
+    if(e.challenges)lines.push(`**Desafios:** ${e.challenges}`);
+    if(e.grateful)  lines.push(`**Gratidão:** ${e.grateful}`);
+    if(e.notes)     lines.push(`**Notas:** ${e.notes}`);
+    lines.push("");
+  });
+  downloadMD("life-rpg-diario-completo.md",lines.join("\n"));
+  flash("Diário completo exportado! 📂");
+}
+
+// ── BOOT ──────────────────────────────────────────────────────────────────
+loadAll();
+render();
 </script>
 </body>
 </html>
