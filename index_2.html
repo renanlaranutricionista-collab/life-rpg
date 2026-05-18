@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="theme-color" content="#0a0a0f"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Life RPG"/>
+<title>Life RPG ⚔️</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0a0f; font-family: 'Segoe UI', system-ui, sans-serif; color: #e2e8f0; overscroll-behavior: none; }
+  #root { max-width: 480px; margin: 0 auto; min-height: 100vh; position: relative; }
+  button { cursor: pointer; border: none; outline: none; font-family: inherit; }
+  input, select, textarea { outline: none; font-family: inherit; }
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  @keyframes slideDown { from{opacity:0;transform:translateX(-50%) translateY(-12px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
+  input[type=range] { -webkit-appearance: none; height: 6px; border-radius: 99px; background: rgba(255,255,255,0.1); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:#c084fc; cursor:pointer; box-shadow:0 0 6px rgba(192,132,252,0.6); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script>
+const { useState, useEffect, useCallback, useRef } = React;
+
+// ─── STORAGE (localStorage) ────────────────────────────────────────────────
+function lsGet(key) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch { return null; }
+}
+function lsSet(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+}
+
+// ─── CONSTANTS ─────────────────────────────────────────────────────────────
+const CATEGORIES = {
+  treino:      { label:"Treino",      icon:"⚔️",  color:"#ff6b35" },
+  alimentacao: { label:"Alimentação", icon:"🍎",  color:"#4ade80" },
+  trabalho:    { label:"Trabalho",    icon:"📋",  color:"#60a5fa" },
+  saude:       { label:"Saúde",       icon:"🧠",  color:"#c084fc" },
+  habito:      { label:"Hábito",      icon:"⚡",  color:"#fbbf24" },
+  social:      { label:"Social",      icon:"🤝",  color:"#f472b6" },
+};
+const DIFFICULTY = {
+  facil:   { label:"Fácil",   xp:10,  color:"#4ade80" },
+  medio:   { label:"Médio",   xp:25,  color:"#fbbf24" },
+  dificil: { label:"Difícil", xp:50,  color:"#f87171" },
+  epico:   { label:"Épico",   xp:100, color:"#c084fc" },
+};
+const LEVEL_THRESHOLDS = [0,100,250,450,700,1000,1400,1900,2500,3200,4000];
+const TITLES = ["Iniciante","Aprendiz","Guerreiro","Veterano","Elite","Mestre","Campeão","Lenda","Mítico","Eterno","Imortal"];
+const REWARDS = [
+  { id:"r1", label:"1h de série/jogo sem culpa", cost:50,  icon:"🎮" },
+  { id:"r2", label:"Lanche especial",             cost:75,  icon:"🍕" },
+  { id:"r3", label:"Passeio / lazer à escolha",   cost:150, icon:"🏖️" },
+  { id:"r4", label:"Compra pequena desejada",      cost:300, icon:"🛍️" },
+  { id:"r5", label:"Dia de descanso total",        cost:500, icon:"🌟" },
+];
+const DEFAULT_QUESTS = [
+  { id:"dq1", title:"Treinar hoje",                  category:"treino",      difficulty:"medio", recurring:true },
+  { id:"dq2", title:"Comer proteína em 3 refeições", category:"alimentacao", difficulty:"facil", recurring:true },
+  { id:"dq3", title:"Dormir antes da meia-noite",    category:"saude",       difficulty:"facil", recurring:true },
+  { id:"dq4", title:"Beber 2L de água",              category:"habito",      difficulty:"facil", recurring:true },
+  { id:"dq5", title:"30 min de foco profundo",       category:"trabalho",    difficulty:"medio", recurring:true },
+];
+const AVATAR_CLASSES = [
+  { id:"corredor",      label:"Corredor",     icon:"🏃",  desc:"Velocidade e resistência são sua força",       color:"#ff6b35", bonusCat:"treino"      },
+  { id:"nutricionista", label:"Nutri",        icon:"🥗",  desc:"Seu corpo é seu templo — coma com propósito",  color:"#4ade80", bonusCat:"alimentacao" },
+  { id:"monge",         label:"Monge",        icon:"🧘",  desc:"Foco, mente clara e hábitos inabaláveis",      color:"#c084fc", bonusCat:"saude"       },
+  { id:"estrategista",  label:"Estrategista", icon:"🎯",  desc:"Planejamento e execução são seu diferencial",  color:"#60a5fa", bonusCat:"trabalho"    },
+  { id:"guerreiro",     label:"Guerreiro",    icon:"⚔️", desc:"Disciplina e força bruta. Nunca desiste",      color:"#f87171", bonusCat:"habito"      },
+  { id:"explorador",    label:"Explorador",   icon:"🧭",  desc:"Conexões e novas experiências te movem",       color:"#f472b6", bonusCat:"social"      },
+];
+const AVATAR_MOODS  = ["😤","😐","🙂","😊","🤩"];
+const AVATAR_FACES  = ["😶","🧔","👱","🧑","👨‍🦱","🧑‍🦲","👩","👱‍♀️"];
+const STAT_NAMES    = { forca:"Força", mente:"Mente", energia:"Energia", disciplina:"Disciplina", saude:"Saúde", social:"Social" };
+const MOOD_LABELS   = ["Péssimo","Ruim","Ok","Bom","Incrível"];
+const ENERGY_LABELS = ["Zero","Baixa","Média","Alta","Máxima"];
+const FOCUS_LABELS  = ["Disperso","Pouco","Razoável","Focado","Super focado"];
+
+// ─── HELPERS ───────────────────────────────────────────────────────────────
+function getLevel(xp) {
+  for (let i = LEVEL_THRESHOLDS.length-1; i>=0; i--) if (xp >= LEVEL_THRESHOLDS[i]) return i;
+  return 0;
+}
+function xpToNext(xp) {
+  const lvl = getLevel(xp);
+  if (lvl >= LEVEL_THRESHOLDS.length-1) return { current:xp, needed:xp, pct:100 };
+  const base = LEVEL_THRESHOLDS[lvl], next = LEVEL_THRESHOLDS[lvl+1];
+  return { current:xp-base, needed:next-base, pct:Math.round(((xp-base)/(next-base))*100) };
+}
+function todayKey() { return new Date().toISOString().slice(0,10); }
+function fmtDate(d) {
+  return new Date(d+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"short"});
+}
+function downloadMD(filename, content) {
+  const blob = new Blob([content], { type:"text/markdown" });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement("a");
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+function h(tag, props, ...children) { return React.createElement(tag, props, ...children); }
+
+// ─── LABEL ─────────────────────────────────────────────────────────────────
+function Label({children}) {
+  return h('div',{style:{fontSize:11,color:"#94a3b8",textTransform:"uppercase",letterSpacing:"1.2px",marginBottom:8,fontWeight:700}},children);
+}
+
+// ─── FLASH ─────────────────────────────────────────────────────────────────
+function Flash({flash}) {
+  if(!flash) return null;
+  return h('div',{style:{
+    position:"fixed",top:16,left:"50%",transform:"translateX(-50%)",
+    background:flash.type==="error"?"#7f1d1d":"#14532d",
+    border:`1px solid ${flash.type==="error"?"#f87171":"#4ade80"}`,
+    color:"#fff",padding:"10px 22px",borderRadius:99,zIndex:9999,
+    fontSize:14,fontWeight:700,whiteSpace:"nowrap",
+    boxShadow:"0 4px 24px rgba(0,0,0,0.6)",
+    animation:"slideDown 0.3s ease"
+  }},flash.msg);
+}
+
+// ─── NAV BUTTONS (char creation) ───────────────────────────────────────────
+function NavButtons({step,setStep,canNext=true,onCancel,isLast,onSave}) {
+  return h('div',{style:{display:"flex",flexDirection:"column",gap:8}},
+    !isLast && h('button',{
+      onClick:()=>setStep(s=>s+1), disabled:!canNext,
+      style:{width:"100%",padding:"14px",borderRadius:13,fontSize:14,fontWeight:800,
+        background:canNext?"linear-gradient(135deg,#7c3aed,#9333ea)":"rgba(255,255,255,0.08)",
+        color:canNext?"#fff":"#475569",boxShadow:canNext?"0 4px 20px rgba(124,58,237,0.4)":"none"}
+    },"Continuar →"),
+    isLast && h('button',{onClick:onSave,style:{width:"100%",padding:"16px",borderRadius:14,fontSize:15,fontWeight:800,background:"linear-gradient(135deg,#7c3aed,#9333ea)",color:"#fff",boxShadow:"0 4px 20px rgba(124,58,237,0.4)"}},"Começar Aventura! ⚔️"),
+    step>0 && h('button',{onClick:()=>setStep(s=>s-1),style:{width:"100%",padding:"10px",background:"transparent",color:"#64748b",fontSize:12}},"← Voltar"),
+    onCancel && h('button',{onClick:onCancel,style:{width:"100%",padding:"8px",background:"transparent",color:"#475569",fontSize:12}},"Cancelar")
+  );
+}
+
+// ─── CHAR CREATION ─────────────────────────────────────────────────────────
+function CharCreation({draft,setDraft,onSave,onCancel,isEdit}) {
+  const [step,setStep] = useState(0);
+  const cls = AVATAR_CLASSES.find(c=>c.id===draft.avatarClass);
+  function setStat(k,v) { setDraft(d=>({...d,stats:{...d.stats,[k]:Number(v)}})); }
+  const stepIcons = ["🧑‍🎨","⚔️","📊","📖"];
+  const stepTitles = ["Identidade","Escolha sua Classe","Atributos Iniciais","Sua História"];
+
+  return h('div',{style:{padding:"24px 20px 80px"}},
+    h('div',{style:{textAlign:"center",marginBottom:24}},
+      h('div',{style:{fontSize:40,marginBottom:8}},stepIcons[step]),
+      h('div',{style:{fontWeight:900,fontSize:22,color:"#f1f5f9"}},isEdit?"Editar Personagem":"Criar Personagem"),
+      h('div',{style:{color:"#64748b",fontSize:12,marginTop:4}},stepTitles[step]),
+      h('div',{style:{display:"flex",justifyContent:"center",gap:6,marginTop:14}},
+        [0,1,2,3].map(i=>h('div',{key:i,style:{width:i===step?24:8,height:8,borderRadius:99,transition:"all 0.3s",background:i<=step?(cls?.color??"#c084fc"):"rgba(255,255,255,0.1)"}}))
+      )
+    ),
+
+    // Step 0
+    step===0 && h('div',null,
+      h(Label,null,"Nome do personagem"),
+      h('input',{value:draft.name,onChange:e=>setDraft(d=>({...d,name:e.target.value})),placeholder:"Como você quer ser chamado?",
+        style:{width:"100%",background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:12,padding:"12px 16px",color:"#f1f5f9",fontSize:15,marginBottom:18}}),
+      h(Label,null,"Escolha seu avatar"),
+      h('div',{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10,marginBottom:24}},
+        AVATAR_FACES.map(f=>h('button',{key:f,onClick:()=>setDraft(d=>({...d,face:f})),
+          style:{fontSize:32,padding:"10px",borderRadius:12,
+            background:draft.face===f?"rgba(192,132,252,0.2)":"rgba(255,255,255,0.04)",
+            border:`2px solid ${draft.face===f?"#c084fc":"rgba(255,255,255,0.06)"}`,transition:"all 0.15s"}},f))
+      ),
+      h(NavButtons,{step,setStep,canNext:!!draft.name.trim(),onCancel})
+    ),
+
+    // Step 1
+    step===1 && h('div',null,
+      h('div',{style:{display:"flex",flexDirection:"column",gap:10,marginBottom:24}},
+        AVATAR_CLASSES.map(c=>h('button',{key:c.id,onClick:()=>setDraft(d=>({...d,avatarClass:c.id})),
+          style:{display:"flex",alignItems:"center",gap:14,padding:"14px 16px",borderRadius:14,textAlign:"left",
+            background:draft.avatarClass===c.id?`${c.color}22`:"rgba(255,255,255,0.04)",
+            border:`2px solid ${draft.avatarClass===c.id?c.color:"rgba(255,255,255,0.07)"}`,color:"#f1f5f9"}},
+          h('div',{style:{fontSize:30,width:40,textAlign:"center"}},c.icon),
+          h('div',{style:{flex:1}},
+            h('div',{style:{fontWeight:800,fontSize:14,color:draft.avatarClass===c.id?c.color:"#f1f5f9"}},c.label),
+            h('div',{style:{fontSize:11,color:"#64748b",marginTop:2}},c.desc),
+            h('div',{style:{fontSize:10,color:c.color,marginTop:4}},`✨ Bônus em: ${CATEGORIES[c.bonusCat]?.label}`)
+          ),
+          draft.avatarClass===c.id && h('div',{style:{color:c.color,fontSize:20}},"✓")
+        ))
+      ),
+      h(NavButtons,{step,setStep,onCancel})
+    ),
+
+    // Step 2
+    step===2 && h('div',null,
+      h('div',{style:{background:"rgba(255,255,255,0.04)",borderRadius:14,padding:16,marginBottom:20}},
+        h('div',{style:{fontSize:11,color:"#94a3b8",marginBottom:12}},"Distribua seus pontos iniciais (1–10). Eles crescem conforme você completa missões!"),
+        Object.entries(STAT_NAMES).map(([k,label])=>h('div',{key:k,style:{marginBottom:14}},
+          h('div',{style:{display:"flex",justifyContent:"space-between",marginBottom:5}},
+            h('span',{style:{fontSize:12,fontWeight:700,color:"#94a3b8"}},label),
+            h('span',{style:{fontSize:13,fontWeight:800,color:cls?.color??"#c084fc"}},draft.stats[k])
+          ),
+          h('input',{type:"range",min:1,max:10,value:draft.stats[k],onChange:e=>setStat(k,e.target.value),
+            style:{width:"100%",accentColor:cls?.color??"#c084fc",cursor:"pointer"}})
+        ))
+      ),
+      h(NavButtons,{step,setStep,onCancel})
+    ),
+
+    // Step 3
+    step===3 && h('div',null,
+      h(Label,null,"Bio / motivação (opcional)"),
+      h('textarea',{value:draft.bio,onChange:e=>setDraft(d=>({...d,bio:e.target.value})),
+        placeholder:"Por que você quer mudar? O que te motiva?",rows:4,
+        style:{width:"100%",background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:12,padding:"12px 16px",color:"#f1f5f9",fontSize:14,resize:"none",marginBottom:18}}),
+      h('div',{style:{background:`linear-gradient(135deg,${cls?.color??"#7c3aed"}22,rgba(0,0,0,0))`,border:`1px solid ${cls?.color??"#7c3aed"}44`,borderRadius:16,padding:20,textAlign:"center",marginBottom:20}},
+        h('div',{style:{fontSize:52}},draft.face),
+        h('div',{style:{fontWeight:900,fontSize:20,color:"#f1f5f9",marginTop:6}},draft.name),
+        h('div',{style:{fontSize:13,color:cls?.color,marginTop:2}},`${cls?.icon} ${cls?.label}`),
+        draft.bio && h('div',{style:{fontSize:11,color:"#94a3b8",marginTop:8,fontStyle:"italic"}},`"${draft.bio}"`)
+      ),
+      h('button',{onClick:onSave,style:{width:"100%",padding:"16px",borderRadius:14,fontSize:15,fontWeight:900,
+        background:`linear-gradient(135deg,${cls?.color??"#7c3aed"},${cls?.color??"#9333ea"}99)`,
+        color:"#fff",boxShadow:`0 4px 24px ${cls?.color??"#7c3aed"}55`,marginBottom:10}},
+        isEdit?"Salvar Alterações ✓":"Começar Aventura! ⚔️"),
+      step>0 && h('button',{onClick:()=>setStep(s=>s-1),style:{width:"100%",padding:"10px",background:"transparent",color:"#64748b",fontSize:12}},"← Voltar"),
+      onCancel && h('button',{onClick:onCancel,style:{width:"100%",padding:"8px",background:"transparent",color:"#475569",fontSize:12}},"Cancelar")
+    )
+  );
+}
+
+// ─── HOME SCREEN ───────────────────────────────────────────────────────────
+function HomeScreen({quests,todayCompleted,streak,totalDone,xp,lvl,todayDiary,completeQuest,setScreen,charClass,avatar}) {
+  const pct = Math.round((todayCompleted.length/Math.max(1,quests.length))*100);
+  const circumference = 2*Math.PI*30;
+  return h('div',null,
+    // Progress card
+    h('div',{style:{background:`linear-gradient(135deg,${charClass?.color??"#7c3aed"}22,rgba(0,0,0,0))`,border:`1px solid ${charClass?.color??"#7c3aed"}33`,borderRadius:20,padding:18,marginBottom:14,display:"flex",alignItems:"center",gap:16}},
+      h('div',{style:{position:"relative",width:72,height:72,flexShrink:0}},
+        h('svg',{width:72,height:72,style:{transform:"rotate(-90deg)"}},
+          h('circle',{cx:36,cy:36,r:30,fill:"none",stroke:"rgba(255,255,255,0.07)",strokeWidth:6}),
+          h('circle',{cx:36,cy:36,r:30,fill:"none",stroke:charClass?.color??"#c084fc",strokeWidth:6,
+            strokeDasharray:circumference,strokeDashoffset:circumference*(1-pct/100),
+            strokeLinecap:"round",style:{transition:"stroke-dashoffset 0.8s ease",filter:`drop-shadow(0 0 6px ${charClass?.color??"#c084fc"}88)`}})
+        ),
+        h('div',{style:{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center"}},
+          h('div',{style:{fontWeight:900,fontSize:16,color:"#f1f5f9"}},`${pct}%`)
+        )
+      ),
+      h('div',{style:{flex:1}},
+        h('div',{style:{fontWeight:800,fontSize:16,color:"#f1f5f9"}},"Hoje"),
+        h('div',{style:{fontSize:12,color:"#64748b",marginTop:2}},`${todayCompleted.length}/${quests.length} missões · Nível ${lvl}`),
+        h('div',{style:{display:"flex",gap:12,marginTop:8}},
+          h('span',{style:{fontSize:12,color:"#f97316",fontWeight:700}},`🔥 ${streak} dias`),
+          h('span',{style:{fontSize:12,color:"#4ade80",fontWeight:700}},`✅ ${totalDone} feitas`)
+        )
+      )
+    ),
+
+    // Diary CTA
+    !todayDiary && h('button',{
+      onClick:()=>{setScreen("diaryNew");},
+      style:{width:"100%",marginBottom:14,padding:"12px 16px",borderRadius:14,
+        background:"rgba(251,191,36,0.08)",border:"1px solid rgba(251,191,36,0.25)",
+        color:"#fbbf24",fontSize:12,fontWeight:700,textAlign:"left",
+        display:"flex",alignItems:"center",gap:10}},
+      h('span',{style:{fontSize:20}},"📓"),
+      h('span',null,"Registrar como foi o dia até agora →")
+    ),
+    todayDiary && h('div',{style:{marginBottom:14,padding:"10px 16px",borderRadius:14,
+      background:"rgba(74,222,128,0.07)",border:"1px solid rgba(74,222,128,0.2)",
+      display:"flex",alignItems:"center",gap:10,fontSize:12,color:"#4ade80"}},
+      h('span',{style:{fontSize:18}},"📓"),
+      h('span',{style:{fontWeight:700}},"Diário registrado hoje ✓"),
+      h('span',{style:{color:"#64748b",marginLeft:"auto"}},MOOD_LABELS[todayDiary.mood])
+    ),
+
+    // Quests
+    h('div',{style:{fontWeight:800,fontSize:15,color:"#f1f5f9",marginBottom:10}},"Missões do Dia"),
+    quests.length===0 && h('div',{style:{color:"#475569",textAlign:"center",padding:"32px 0"}},
+      "Nenhuma missão ainda.",
+      h('br'),
+      h('button',{onClick:()=>setScreen("add"),style:{marginTop:12,background:"transparent",color:charClass?.color??"#c084fc",fontWeight:700,fontSize:13}},"+ Criar primeira missão")
+    ),
+    ...quests.map(q=>{
+      const done = todayCompleted.includes(q.id);
+      const cat  = CATEGORIES[q.category];
+      const diff = DIFFICULTY[q.difficulty];
+      const isBonus = charClass?.bonusCat===q.category;
+      const xpVal = isBonus?Math.round(diff.xp*1.2):diff.xp;
+      return h('div',{key:q.id,onClick:()=>!done&&completeQuest(q),style:{
+        display:"flex",alignItems:"center",gap:12,
+        background:done?"rgba(74,222,128,0.07)":"rgba(255,255,255,0.04)",
+        border:`1px solid ${done?"rgba(74,222,128,0.25)":"rgba(255,255,255,0.06)"}`,
+        borderRadius:14,padding:"13px 14px",marginBottom:9,
+        cursor:done?"default":"pointer",opacity:done?0.7:1,transition:"all 0.2s"}},
+        h('div',{style:{width:42,height:42,borderRadius:11,flexShrink:0,
+          background:done?"rgba(74,222,128,0.15)":`${cat.color}18`,
+          border:`1.5px solid ${done?"#4ade8044":cat.color+"33"}`,
+          display:"flex",alignItems:"center",justifyContent:"center",fontSize:20}},
+          done?"✅":cat.icon),
+        h('div',{style:{flex:1}},
+          h('div',{style:{fontWeight:700,fontSize:13,color:done?"#4ade80":"#f1f5f9",textDecoration:done?"line-through":"none"}},
+            q.title," ",isBonus&&!done&&h('span',{style:{fontSize:10,color:charClass.color}},"✨")),
+          h('div',{style:{fontSize:10,color:"#475569",marginTop:2}},
+            h('span',{style:{color:cat.color}},cat.label)," · ",
+            h('span',{style:{color:diff.color}},`+${xpVal} XP`),
+            isBonus&&h('span',{style:{color:charClass.color}}," (bônus!)")
+          )
+        ),
+        !done && h('div',{style:{background:`${diff.color}18`,border:`1px solid ${diff.color}44`,
+          color:diff.color,borderRadius:8,padding:"3px 9px",fontSize:10,fontWeight:700}},diff.label)
+      );
+    })
+  );
+}
+
+// ─── CHAR SCREEN ───────────────────────────────────────────────────────────
+function CharScreen({avatar,lvl,xp,totalDone,streak,charClass,todayCompleted,quests,onEdit}) {
+  const progress = xpToNext(xp);
+  const moodIdx  = Math.min(4,Math.floor(todayCompleted.length/Math.max(1,quests.length)*5));
+  return h('div',null,
+    h('div',{style:{background:`linear-gradient(145deg,${charClass?.color??"#7c3aed"}22,rgba(0,0,0,0))`,border:`1px solid ${charClass?.color??"#7c3aed"}33`,borderRadius:20,padding:20,marginBottom:16,textAlign:"center"}},
+      h('div',{style:{position:"relative",display:"inline-block",marginBottom:8}},
+        h('div',{style:{fontSize:72,lineHeight:1}},avatar.face),
+        h('div',{style:{position:"absolute",bottom:-4,right:-8,fontSize:20,background:"#0a0a0f",borderRadius:99,padding:"2px 4px"}},AVATAR_MOODS[moodIdx])
+      ),
+      h('div',{style:{fontWeight:900,fontSize:22,color:"#f1f5f9"}},avatar.name),
+      h('div',{style:{fontSize:13,color:charClass?.color,marginTop:2,fontWeight:700}},`${charClass?.icon} ${charClass?.label}`),
+      h('div',{style:{fontSize:11,color:"#64748b",marginTop:4}},`Nível ${lvl} · ${TITLES[lvl]}`),
+      avatar.bio&&h('div',{style:{fontSize:11,color:"#94a3b8",marginTop:10,fontStyle:"italic",lineHeight:1.5}},`"${avatar.bio}"`),
+      h('div',{style:{background:"#1e1b2e",borderRadius:99,height:8,marginTop:14,overflow:"hidden"}},
+        h('div',{style:{height:"100%",borderRadius:99,background:`linear-gradient(90deg,${charClass?.color??"#7c3aed"},#c084fc)`,width:`${progress.pct}%`,transition:"width 0.6s ease"}})),
+      h('div',{style:{fontSize:10,color:"#475569",marginTop:4}},`${progress.current}/${progress.needed} XP → Nível ${lvl+1}`)
+    ),
+    h('div',{style:{background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.07)",borderRadius:16,padding:16,marginBottom:14}},
+      h('div',{style:{fontWeight:800,fontSize:13,color:"#94a3b8",marginBottom:14}},"⚙️ ATRIBUTOS"),
+      ...Object.entries(STAT_NAMES).map(([k,label])=>{
+        const val = Math.min(10,avatar.stats[k]+Math.floor(lvl*0.3));
+        return h('div',{key:k,style:{marginBottom:10}},
+          h('div',{style:{display:"flex",justifyContent:"space-between",marginBottom:4}},
+            h('span',{style:{fontSize:12,color:"#94a3b8"}},label),
+            h('span',{style:{fontSize:12,fontWeight:800,color:charClass?.color??"#c084fc"}},val.toFixed(1)+"/10")
+          ),
+          h('div',{style:{background:"#1e1b2e",borderRadius:99,height:5,overflow:"hidden"}},
+            h('div',{style:{height:"100%",borderRadius:99,background:`linear-gradient(90deg,${charClass?.color??"#7c3aed"},#c084fc)`,width:`${(val/10)*100}%`,transition:"width 0.5s ease"}}))
+        );
+      }),
+      h('div',{style:{fontSize:10,color:"#475569",marginTop:10}},
+        "✨ Bônus de classe: ",h('span',{style:{color:charClass?.color}},CATEGORIES[charClass?.bonusCat]?.label)," (+20% XP)")
+    ),
+    h('div',{style:{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:14}},
+      ...[{label:"Missões",value:totalDone,icon:"✅",color:"#4ade80"},{label:"Sequência",value:`${streak}d`,icon:"🔥",color:"#f97316"},{label:"XP Total",value:xp.toLocaleString(),icon:"⚡",color:"#60a5fa"}].map(s=>
+        h('div',{key:s.label,style:{background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.07)",borderRadius:12,padding:"12px 8px",textAlign:"center"}},
+          h('div',{style:{fontSize:20}},s.icon),
+          h('div',{style:{fontWeight:800,fontSize:15,color:s.color,marginTop:2}},s.value),
+          h('div',{style:{fontSize:9,color:"#475569",textTransform:"uppercase",letterSpacing:"0.8px"}},s.label)
+        )
+      )
+    ),
+    h('button',{onClick:onEdit,style:{width:"100%",padding:"13px",borderRadius:13,fontSize:13,fontWeight:800,background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",color:"#94a3b8"}},"✏️ Editar Personagem")
+  );
+}
+
+// ─── QUESTS SCREEN ─────────────────────────────────────────────────────────
+function QuestsScreen({quests,todayCompleted,deleteQuest,setScreen}) {
+  return h('div',null,
+    h('div',{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}},
+      h('div',{style:{fontWeight:800,fontSize:17,color:"#f1f5f9"}},"Missões ⚔️"),
+      h('button',{onClick:()=>setScreen("add"),style:{background:"linear-gradient(135deg,#7c3aed,#9333ea)",color:"#fff",borderRadius:10,padding:"8px 16px",fontSize:12,fontWeight:700,boxShadow:"0 2px 10px rgba(124,58,237,0.4)"}},"+ Nova")
+    ),
+    ...quests.map(q=>{
+      const cat=CATEGORIES[q.category],diff=DIFFICULTY[q.difficulty],done=todayCompleted.includes(q.id);
+      return h('div',{key:q.id,style:{display:"flex",alignItems:"center",gap:12,background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.07)",borderRadius:14,padding:"12px 14px",marginBottom:9}},
+        h('div',{style:{width:34,height:34,borderRadius:9,background:`${cat.color}18`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18}},cat.icon),
+        h('div',{style:{flex:1}},
+          h('div',{style:{fontWeight:700,fontSize:13,color:"#f1f5f9"}},q.title),
+          h('div',{style:{fontSize:10,color:"#475569",marginTop:1}},
+            h('span',{style:{color:cat.color}},cat.label)," · ",
+            h('span',{style:{color:diff.color}},`+${diff.xp} XP`)," · ",
+            q.recurring?"🔄 Diária":"📌 Única")
+        ),
+        done&&h('span',{style:{fontSize:16}},"✅"),
+        h('button',{onClick:()=>deleteQuest(q.id),style:{background:"rgba(239,68,68,0.12)",border:"1px solid rgba(239,68,68,0.25)",color:"#f87171",borderRadius:8,width:28,height:28,fontSize:14}},"×")
+      );
+    })
+  );
+}
+
+// ─── ADD QUEST ─────────────────────────────────────────────────────────────
+function AddQuestScreen({form,setForm,addQuest,setScreen,charClass}) {
+  return h('div',null,
+    h('button',{onClick:()=>setScreen("quests"),style:{background:"transparent",color:"#64748b",fontSize:13,marginBottom:16}},"← Voltar"),
+    h('div',{style:{fontWeight:800,fontSize:17,color:"#f1f5f9",marginBottom:18}},"Nova Missão ⚔️"),
+    h(Label,null,"Nome"),
+    h('input',{value:form.title,onChange:e=>setForm(f=>({...f,title:e.target.value})),placeholder:"Ex: Treinar 40 minutos",
+      style:{width:"100%",background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:12,padding:"12px 16px",color:"#f1f5f9",fontSize:14,marginBottom:16}}),
+    h(Label,null,"Categoria"),
+    h('div',{style:{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:16}},
+      ...Object.entries(CATEGORIES).map(([key,cat])=>h('button',{key,onClick:()=>setForm(f=>({...f,category:key})),style:{padding:"10px 6px",borderRadius:10,fontSize:11,fontWeight:700,background:form.category===key?`${cat.color}28`:"rgba(255,255,255,0.04)",border:`1.5px solid ${form.category===key?cat.color:"rgba(255,255,255,0.07)"}`,color:form.category===key?cat.color:"#64748b"}},
+        h('div',{style:{fontSize:20,marginBottom:3}},cat.icon),cat.label,
+        charClass?.bonusCat===key&&h('div',{style:{fontSize:8,color:charClass.color,marginTop:1}},"✨bônus")
+      ))
+    ),
+    h(Label,null,"Dificuldade"),
+    h('div',{style:{display:"flex",gap:8,marginBottom:16}},
+      ...Object.entries(DIFFICULTY).map(([key,diff])=>h('button',{key,onClick:()=>setForm(f=>({...f,difficulty:key})),style:{flex:1,padding:"10px 4px",borderRadius:10,fontSize:10,fontWeight:700,background:form.difficulty===key?`${diff.color}20`:"rgba(255,255,255,0.04)",border:`1.5px solid ${form.difficulty===key?diff.color:"rgba(255,255,255,0.07)"}`,color:form.difficulty===key?diff.color:"#64748b"}},
+        h('div',null,diff.label),h('div',{style:{fontSize:9,marginTop:1}},`+${diff.xp}XP`)
+      ))
+    ),
+    h(Label,null,"Frequência"),
+    h('div',{style:{display:"flex",gap:8,marginBottom:24}},
+      ...[{v:true,l:"🔄 Diária"},{v:false,l:"📌 Única"}].map(opt=>h('button',{key:String(opt.v),onClick:()=>setForm(f=>({...f,recurring:opt.v})),style:{flex:1,padding:"12px",borderRadius:10,fontSize:12,fontWeight:700,background:form.recurring===opt.v?"rgba(192,132,252,0.18)":"rgba(255,255,255,0.04)",border:`1.5px solid ${form.recurring===opt.v?"#c084fc":"rgba(255,255,255,0.07)"}`,color:form.recurring===opt.v?"#c084fc":"#64748b"}},opt.l))
+    ),
+    h('button',{onClick:addQuest,style:{width:"100%",padding:"15px",borderRadius:13,fontSize:14,fontWeight:800,background:"linear-gradient(135deg,#7c3aed,#9333ea)",color:"#fff",boxShadow:"0 4px 20px rgba(124,58,237,0.45)"}},"Criar Missão ⚔️")
+  );
+}
+
+// ─── DIARY SCREEN ──────────────────────────────────────────────────────────
+function DiaryScreen({diary,todayDiary,today,setScreen,setDiaryDraft,viewEntry,exportAll}) {
+  function startNew() { setDiaryDraft({mood:2,energy:2,focus:2,highlights:"",challenges:"",grateful:"",notes:""}); setScreen("diaryNew"); }
+  return h('div',null,
+    h('div',{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}},
+      h('div',{style:{fontWeight:800,fontSize:17,color:"#f1f5f9"}},"Diário 📓"),
+      h('button',{onClick:exportAll,style:{background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",color:"#94a3b8",borderRadius:9,padding:"6px 12px",fontSize:11,fontWeight:700}},"📥 Obsidian")
+    ),
+    h('div',{style:{fontSize:11,color:"#475569",marginBottom:16}},"Abra uma entrada e clique "Baixar .md" para exportar ao Obsidian"),
+    !todayDiary&&h('button',{onClick:startNew,style:{width:"100%",marginBottom:14,padding:"16px",borderRadius:16,background:"linear-gradient(135deg,rgba(251,191,36,0.15),rgba(251,191,36,0.05))",border:"1px solid rgba(251,191,36,0.3)",color:"#fbbf24",fontSize:13,fontWeight:800,display:"flex",alignItems:"center",justifyContent:"center",gap:10}},
+      h('span',{style:{fontSize:24}},"📝"),"Registrar o dia de hoje"),
+    diary.length===0&&h('div',{style:{color:"#475569",textAlign:"center",padding:"40px 0",fontSize:13}},"Nenhuma entrada ainda. Comece registrando hoje!"),
+    ...diary.map(entry=>h('button',{key:entry.id,onClick:()=>viewEntry(entry),style:{width:"100%",display:"flex",alignItems:"center",gap:12,background:entry.date===today?"rgba(251,191,36,0.08)":"rgba(255,255,255,0.04)",border:`1px solid ${entry.date===today?"rgba(251,191,36,0.25)":"rgba(255,255,255,0.06)"}`,borderRadius:14,padding:"13px 14px",marginBottom:9,textAlign:"left",color:"#f1f5f9"}},
+      h('div',{style:{width:44,height:44,borderRadius:11,flexShrink:0,background:`rgba(251,191,36,${0.08+entry.mood*0.04})`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:22}},AVATAR_MOODS[entry.mood]),
+      h('div',{style:{flex:1}},
+        h('div',{style:{fontWeight:700,fontSize:13}},fmtDate(entry.date)," ",entry.date===today&&h('span',{style:{color:"#fbbf24",fontSize:10}},"HOJE")),
+        h('div',{style:{fontSize:10,color:"#475569",marginTop:2}},`${MOOD_LABELS[entry.mood]} · Energia ${ENERGY_LABELS[entry.energy]} · ${entry.questsDone} missões`),
+        entry.highlights&&h('div',{style:{fontSize:11,color:"#64748b",marginTop:3,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:220}},entry.highlights)
+      ),
+      h('div',{style:{color:"#475569",fontSize:16}},"›")
+    ))
+  );
+}
+
+// ─── DIARY NEW ─────────────────────────────────────────────────────────────
+function DiaryNewScreen({draft,setDraft,onSave,onCancel,todayCompleted,quests}) {
+  if(!draft) return null;
+  function set(k,v){setDraft(d=>({...d,[k]:v}));}
+  function SliderRow({label,valueKey,labels,color}){
+    return h('div',{style:{marginBottom:16}},
+      h('div',{style:{display:"flex",justifyContent:"space-between",marginBottom:6}},
+        h('span',{style:{fontSize:12,fontWeight:700,color:"#94a3b8"}},label),
+        h('span',{style:{fontSize:12,fontWeight:800,color:color??"#c084fc"}},labels[draft[valueKey]])
+      ),
+      h('input',{type:"range",min:0,max:4,value:draft[valueKey],onChange:e=>set(valueKey,Number(e.target.value)),style:{width:"100%",cursor:"pointer",accentColor:color??"#c084fc"}}),
+      h('div',{style:{display:"flex",justifyContent:"space-between",marginTop:2}},
+        ...labels.map((l,i)=>h('span',{key:i,style:{fontSize:8,color:i===draft[valueKey]?(color??"#c084fc"):"#334155"}},l.split(" ")[0]))
+      )
+    );
+  }
+  return h('div',null,
+    h('button',{onClick:onCancel,style:{background:"transparent",color:"#64748b",fontSize:13,marginBottom:16}},"← Voltar"),
+    h('div',{style:{fontWeight:800,fontSize:17,color:"#f1f5f9",marginBottom:4}},"📝 Como foi o dia?"),
+    h('div',{style:{fontSize:11,color:"#475569",marginBottom:18}},
+      new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})," · ",`${todayCompleted.length}/${quests.length} missões feitas`
+    ),
+    h('div',{style:{background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.07)",borderRadius:16,padding:16,marginBottom:16}},
+      h(SliderRow,{label:"😊 Humor geral",   valueKey:"mood",   labels:MOOD_LABELS,   color:"#f472b6"}),
+      h(SliderRow,{label:"⚡ Nível de energia",valueKey:"energy",labels:ENERGY_LABELS, color:"#fbbf24"}),
+      h(SliderRow,{label:"🎯 Foco / TDAH",   valueKey:"focus",  labels:FOCUS_LABELS,  color:"#60a5fa"})
+    ),
+    ...[
+      {key:"highlights",icon:"✅",label:"Destaques do dia",ph:"O que foi bem? O que te orgulha?"},
+      {key:"challenges",icon:"💪",label:"Desafios enfrentados",ph:"O que foi difícil? Como lidou?"},
+      {key:"grateful",  icon:"🙏",label:"Gratidão",ph:"Por 1-3 coisas pequenas ou grandes..."},
+      {key:"notes",     icon:"📝",label:"Notas livres",ph:"Pensamentos, observações, qualquer coisa..."},
+    ].map(f=>h('div',{key:f.key,style:{marginBottom:14}},
+      h(Label,null,`${f.icon} ${f.label}`),
+      h('textarea',{value:draft[f.key],onChange:e=>set(f.key,e.target.value),placeholder:f.ph,rows:3,
+        style:{width:"100%",background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.09)",borderRadius:12,padding:"12px 14px",color:"#f1f5f9",fontSize:13,resize:"none"}})
+    )),
+    h('button',{onClick:onSave,style:{width:"100%",padding:"15px",borderRadius:13,fontSize:14,fontWeight:800,background:"linear-gradient(135deg,#d97706,#f59e0b)",color:"#fff",boxShadow:"0 4px 20px rgba(217,119,6,0.4)",marginTop:4}},"Salvar no Diário 📓")
+  );
+}
+
+// ─── DIARY VIEW ────────────────────────────────────────────────────────────
+function DiaryViewScreen({entry,onBack,onExport}) {
+  return h('div',null,
+    h('div',{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}},
+      h('button',{onClick:onBack,style:{background:"transparent",color:"#64748b",fontSize:13}},"← Voltar"),
+      h('button',{onClick:onExport,style:{background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",color:"#94a3b8",borderRadius:9,padding:"6px 12px",fontSize:11,fontWeight:700}},"📥 Baixar .md")
+    ),
+    h('div',{style:{textAlign:"center",marginBottom:20}},
+      h('div',{style:{fontSize:52}},AVATAR_MOODS[entry.mood]),
+      h('div',{style:{fontWeight:800,fontSize:16,color:"#f1f5f9",marginTop:6}},fmtDate(entry.date)),
+      h('div',{style:{fontSize:11,color:"#64748b",marginTop:2}},`${entry.questsDone} missões concluídas`)
+    ),
+    h('div',{style:{display:"flex",gap:8,marginBottom:16}},
+      ...[{label:"Humor",val:entry.mood,labels:MOOD_LABELS,color:"#f472b6"},{label:"Energia",val:entry.energy,labels:ENERGY_LABELS,color:"#fbbf24"},{label:"Foco",val:entry.focus,labels:FOCUS_LABELS,color:"#60a5fa"}].map(g=>
+        h('div',{key:g.label,style:{flex:1,background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.06)",borderRadius:12,padding:"12px 8px",textAlign:"center"}},
+          h('div',{style:{fontWeight:800,fontSize:14,color:g.color}},g.labels[g.val]),
+          h('div',{style:{fontSize:9,color:"#475569",textTransform:"uppercase",letterSpacing:"0.8px",marginTop:2}},g.label),
+          h('div',{style:{display:"flex",justifyContent:"center",gap:2,marginTop:6}},
+            ...[0,1,2,3,4].map(i=>h('div',{key:i,style:{width:6,height:6,borderRadius:99,background:i<=g.val?g.color:"rgba(255,255,255,0.08)"}})))
+        )
+      )
+    ),
+    ...[{key:"highlights",icon:"✅",label:"Destaques"},{key:"challenges",icon:"💪",label:"Desafios"},{key:"grateful",icon:"🙏",label:"Gratidão"},{key:"notes",icon:"📝",label:"Notas"}]
+      .filter(f=>entry[f.key])
+      .map(f=>h('div',{key:f.key,style:{background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.06)",borderRadius:14,padding:"13px 15px",marginBottom:10}},
+        h('div',{style:{fontSize:11,color:"#64748b",fontWeight:700,textTransform:"uppercase",letterSpacing:"1px",marginBottom:6}},`${f.icon} ${f.label}`),
+        h('div',{style:{fontSize:13,color:"#e2e8f0",lineHeight:1.6}},entry[f.key])
+      ))
+  );
+}
+
+// ─── REWARDS ───────────────────────────────────────────────────────────────
+function RewardsScreen({coins,rewards,redeemedRewards,redeemReward}) {
+  return h('div',null,
+    h('div',{style:{fontWeight:800,fontSize:17,color:"#f1f5f9",marginBottom:4}},"Recompensas 🎁"),
+    h('div',{style:{fontSize:12,color:"#64748b",marginBottom:16}},"Você tem ",h('span',{style:{color:"#fbbf24",fontWeight:800}},`${coins}🪙`)," moedas"),
+    ...rewards.map(r=>{
+      const ok=coins>=r.cost;
+      return h('div',{key:r.id,style:{display:"flex",alignItems:"center",gap:14,background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.06)",borderRadius:14,padding:"15px",marginBottom:9,opacity:ok?1:0.5}},
+        h('div',{style:{fontSize:30}},r.icon),
+        h('div',{style:{flex:1}},
+          h('div',{style:{fontWeight:700,fontSize:13,color:"#f1f5f9"}},r.label),
+          h('div',{style:{fontSize:12,color:"#fbbf24",marginTop:2,fontWeight:700}},`${r.cost}🪙`)
+        ),
+        h('button',{onClick:()=>redeemReward(r),disabled:!ok,style:{background:ok?"linear-gradient(135deg,#d97706,#f59e0b)":"rgba(255,255,255,0.08)",color:ok?"#fff":"#475569",borderRadius:10,padding:"8px 14px",fontSize:12,fontWeight:700,boxShadow:ok?"0 2px 10px rgba(245,158,11,0.35)":"none"}},ok?"Resgatar":"🔒")
+      );
+    }),
+    redeemedRewards.length>0&&h('div',{style:{marginTop:20}},
+      h('div',{style:{fontWeight:700,fontSize:12,color:"#475569",marginBottom:8}},"Histórico"),
+      ...redeemedRewards.slice(-5).reverse().map((r,i)=>h('div',{key:i,style:{display:"flex",gap:10,fontSize:12,color:"#64748b",marginBottom:5}},
+        h('span',null,r.icon),h('span',{style:{flex:1}},r.label),h('span',null,r.date)
+      ))
+    )
+  );
+}
+
+// ─── APP ROOT ──────────────────────────────────────────────────────────────
+function App() {
+  const [screen,setScreen]         = useState("loading");
+  const [xp,setXp]                 = useState(0);
+  const [coins,setCoins]           = useState(0);
+  const [quests,setQuests]         = useState(DEFAULT_QUESTS);
+  const [completed,setCompleted]   = useState({});
+  const [streak,setStreak]         = useState(0);
+  const [totalDone,setTotalDone]   = useState(0);
+  const [redeemedRewards,setRedeemedRewards] = useState([]);
+  const [flash,setFlash]           = useState(null);
+  const [avatar,setAvatar]         = useState(null);
+  const [charDraft,setCharDraft]   = useState({name:"",avatarClass:"corredor",face:"🧑",bio:"",stats:{forca:5,mente:5,energia:5,disciplina:5,saude:5,social:5}});
+  const [diary,setDiary]           = useState([]);
+  const [diaryDraft,setDiaryDraft] = useState(null);
+  const [viewEntry,setViewEntry]   = useState(null);
+  const [form,setForm]             = useState({title:"",category:"treino",difficulty:"medio",recurring:true});
+
+  useEffect(()=>{
+    const s  = lsGet("liferpg-state");
+    if(s){ setXp(s.xp??0);setCoins(s.coins??0);setStreak(s.streak??0);setTotalDone(s.totalDone??0);setCompleted(s.completed??{});setRedeemedRewards(s.redeemedRewards??[]); }
+    const q  = lsGet("liferpg-quests");
+    if(q?.length) setQuests(q);
+    const av = lsGet("liferpg-avatar");
+    if(av){ setAvatar(av); setScreen("home"); } else { setScreen("boot"); }
+    const dj = lsGet("liferpg-diary");
+    if(dj) setDiary(dj);
+  },[]);
+
+  function showFlash(msg,type="success"){ setFlash({msg,type}); setTimeout(()=>setFlash(null),2400); }
+
+  const today          = todayKey();
+  const todayCompleted = completed[today]??[];
+  const lvl            = getLevel(xp);
+  const progress       = xpToNext(xp);
+  const charClass      = avatar?AVATAR_CLASSES.find(c=>c.id===avatar.avatarClass):null;
+  const todayDiary     = diary.find(e=>e.date===today);
+
+  function completeQuest(quest){
+    const todayList=completed[today]??[];
+    if(todayList.includes(quest.id)) return;
+    const diff=DIFFICULTY[quest.difficulty];
+    const gain=Math.round(diff.xp*(charClass?.bonusCat===quest.category?1.2:1));
+    const coinGain=Math.floor(gain/5);
+    const newXp=xp+gain,newCoins=coins+coinGain,newTotalDone=totalDone+1;
+    const newCompleted={...completed,[today]:[...todayList,quest.id]};
+    const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
+    const yKey=yesterday.toISOString().slice(0,10);
+    const newStreak=completed[yKey]?.length?streak+1:(todayList.length===0?1:streak+1);
+    if(avatar){
+      const statMap={treino:"forca",alimentacao:"saude",trabalho:"mente",saude:"saude",habito:"disciplina",social:"social"};
+      const s=statMap[quest.category];
+      if(s){ const na={...avatar,stats:{...avatar.stats,[s]:Math.min(10,avatar.stats[s]+0.2)}}; setAvatar(na); lsSet("liferpg-avatar",na); }
+    }
+    setXp(newXp);setCoins(newCoins);setStreak(newStreak);setTotalDone(newTotalDone);setCompleted(newCompleted);
+    lsSet("liferpg-state",{xp:newXp,coins:newCoins,streak:newStreak,totalDone:newTotalDone,completed:newCompleted,redeemedRewards});
+    showFlash(`+${gain} XP  +${coinGain}🪙${charClass?.bonusCat===quest.category?" ✨BÔNUS!":""}`);
+  }
+
+  function addQuest(){
+    if(!form.title.trim()) return;
+    const newQ={id:"q_"+Date.now(),...form};
+    const updated=[...quests,newQ];
+    setQuests(updated);lsSet("liferpg-quests",updated);
+    setForm({title:"",category:"treino",difficulty:"medio",recurring:true});
+    setScreen("quests");showFlash("Missão criada! ⚔️");
+  }
+  function deleteQuest(id){ const u=quests.filter(q=>q.id!==id);setQuests(u);lsSet("liferpg-quests",u); }
+
+  function redeemReward(r){
+    if(coins<r.cost){ showFlash("Moedas insuficientes 😅","error"); return; }
+    const nc=coins-r.cost,nr=[...redeemedRewards,{...r,date:today}];
+    setCoins(nc);setRedeemedRewards(nr);
+    lsSet("liferpg-state",{xp,coins:nc,streak,totalDone,completed,redeemedRewards:nr});
+    showFlash(`${r.icon} Recompensa resgatada!`);
+  }
+
+  function saveAvatar(){
+    lsSet("liferpg-avatar",charDraft);setAvatar(charDraft);setScreen("home");showFlash("Personagem salvo! 🎉");
+  }
+
+  function saveDiaryEntry(){
+    if(!diaryDraft) return;
+    const entry={...diaryDraft,id:"d_"+Date.now(),date:today,questsDone:todayCompleted.length};
+    const newDiary=[...diary.filter(e=>e.date!==today),entry].sort((a,b)=>b.date.localeCompare(a.date));
+    setDiary(newDiary);lsSet("liferpg-diary",newDiary);
+    setDiaryDraft(null);setScreen("diary");showFlash("Diário salvo! 📓");
+  }
+
+  function exportDayToObsidian(entry){
+    const cls=AVATAR_CLASSES.find(c=>c.id===avatar?.avatarClass);
+    const lines=[
+      "---",`tags: [life-rpg, diario, rotina]`,`data: ${entry.date}`,
+      `humor: ${entry.mood}/4`,`energia: ${entry.energy}/4`,`foco: ${entry.focus}/4`,`missoes: ${entry.questsDone}`,"---","",
+      `# 📓 ${fmtDate(entry.date)}`,"",
+      `> **Personagem:** ${avatar?.face??""} ${avatar?.name??"Herói"} · ${cls?.label??""} · Nível ${lvl}`,"",
+      "## 🌡️ Como foi o dia",
+      `| | |`,`|---|---|`,
+      `| Humor | ${MOOD_LABELS[entry.mood]} |`,
+      `| Energia | ${ENERGY_LABELS[entry.energy]} |`,
+      `| Foco | ${FOCUS_LABELS[entry.focus]} |`,
+      `| Missões feitas | ${entry.questsDone} |`,"",
+      "## ✅ Destaques",entry.highlights||"_Nada registrado_","",
+      "## 💪 Desafios",entry.challenges||"_Nada registrado_","",
+      "## 🙏 Gratidão",entry.grateful||"_Nada registrado_","",
+      "## 📝 Notas livres",entry.notes||"_Nada registrado_","",
+      "---","*Gerado pelo Life RPG*"
+    ];
+    downloadMD(`${entry.date}-diario.md`,lines.join("\n"));
+    showFlash("Arquivo .md baixado! 📂");
+  }
+
+  function exportAllObsidian(){
+    if(!diary.length){ showFlash("Nenhuma entrada ainda","error"); return; }
+    const cls=AVATAR_CLASSES.find(c=>c.id===avatar?.avatarClass);
+    const lines=["---","tags: [life-rpg, diario]","---","",`# 🗡️ Diário de ${avatar?.name??"Herói"}`,`> ${cls?.label??""} · Nível ${lvl} · ${totalDone} missões concluídas`,""];
+    diary.forEach(e=>{
+      lines.push(`## ${fmtDate(e.date)}`);
+      lines.push(`**Humor:** ${MOOD_LABELS[e.mood]}  |  **Energia:** ${ENERGY_LABELS[e.energy]}  |  **Foco:** ${FOCUS_LABELS[e.focus]}  |  **Missões:** ${e.questsDone}`);
+      if(e.highlights) lines.push(`\n**Destaques:** ${e.highlights}`);
+      if(e.challenges) lines.push(`**Desafios:** ${e.challenges}`);
+      if(e.grateful)   lines.push(`**Gratidão:** ${e.grateful}`);
+      if(e.notes)      lines.push(`**Notas:** ${e.notes}`);
+      lines.push("");
+    });
+    downloadMD("life-rpg-diario-completo.md",lines.join("\n"));
+    showFlash("Diário completo exportado! 📂");
+  }
+
+  // ── Loading ──
+  if(screen==="loading") return h('div',{style:{background:"#0a0a0f",minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center"}},
+    h('div',{style:{color:"#c084fc",fontSize:18,animation:"pulse 1.5s infinite"}},"⚔️ Carregando aventura...")
+  );
+
+  // ── Boot / Char Creation ──
+  if(screen==="boot"||screen==="charEdit") return h('div',{style:{background:"#0a0a0f",minHeight:"100vh"}},
+    h(CharCreation,{draft:charDraft,setDraft:setCharDraft,onSave:saveAvatar,onCancel:screen==="charEdit"?()=>setScreen("char"):null,isEdit:screen==="charEdit"})
+  );
+
+  // ── Main App ──
+  const navItems=[
+    {id:"home",   label:"Home",   icon:"🏠"},
+    {id:"char",   label:"Herói",  icon:avatar?.face??"🧑"},
+    {id:"quests", label:"Missões",icon:"⚔️"},
+    {id:"diary",  label:"Diário", icon:"📓"},
+    {id:"rewards",label:"Prêmios",icon:"🎁"},
+  ];
+
+  return h('div',{style:{background:"#0a0a0f",minHeight:"100vh",position:"relative"}},
+    // BG glows
+    h('div',{style:{position:"fixed",top:-120,left:-80,width:300,height:300,borderRadius:"50%",background:"radial-gradient(circle,rgba(192,132,252,0.1) 0%,transparent 70%)",pointerEvents:"none",zIndex:0}}),
+    h('div',{style:{position:"fixed",bottom:-80,right:-60,width:250,height:250,borderRadius:"50%",background:"radial-gradient(circle,rgba(96,165,250,0.08) 0%,transparent 70%)",pointerEvents:"none",zIndex:0}}),
+
+    h(Flash,{flash}),
+
+    // Header
+    h('div',{style:{position:"relative",zIndex:1,padding:"18px 18px 0"}},
+      h('div',{style:{display:"flex",alignItems:"center",gap:12,marginBottom:14}},
+        h('div',{onClick:()=>setScreen("char"),style:{width:56,height:56,borderRadius:16,flexShrink:0,cursor:"pointer",
+          background:charClass?`linear-gradient(135deg,${charClass.color}88,${charClass.color}33)`:"linear-gradient(135deg,#7c3aed,#c084fc)",
+          border:`2px solid ${charClass?.color??"#c084fc"}66`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:26,
+          boxShadow:`0 0 18px ${charClass?.color??"#c084fc"}44`}},avatar?.face??"🧑"),
+        h('div',{style:{flex:1}},
+          h('div',{style:{fontSize:10,color:"#64748b",textTransform:"uppercase",letterSpacing:"1.5px",fontWeight:700}},`Nível ${lvl} · ${TITLES[lvl]} · ${charClass?.label??""}`),
+          h('div',{style:{fontWeight:800,fontSize:15,color:"#f1f5f9"}},avatar?.name??"Herói"),
+          h('div',{style:{background:"#1e1b2e",borderRadius:99,height:6,overflow:"hidden",marginTop:5}},
+            h('div',{style:{height:"100%",borderRadius:99,transition:"width 0.6s ease",background:`linear-gradient(90deg,${charClass?.color??"#7c3aed"},#c084fc)`,width:`${progress.pct}%`}})),
+          h('div',{style:{fontSize:9,color:"#475569",marginTop:2}},`${progress.current}/${progress.needed} XP`)
+        ),
+        h('div',{style:{display:"flex",flexDirection:"column",alignItems:"center",gap:2}},
+          h('div',{style:{fontSize:10,color:"#fbbf24",fontWeight:800}},`🪙 ${coins}`),
+          h('div',{style:{fontSize:10,color:"#f97316",fontWeight:800}},`🔥 ${streak}d`)
+        )
+      ),
+      h('div',{style:{display:"flex",gap:3,background:"rgba(255,255,255,0.03)",borderRadius:14,padding:3,marginBottom:2}},
+        ...navItems.map(tab=>h('button',{key:tab.id,onClick:()=>setScreen(tab.id),style:{flex:1,padding:"7px 2px",borderRadius:11,fontSize:10,fontWeight:700,
+          background:[tab.id,"char","charEdit"].includes(screen)&&tab.id===(["charEdit"].includes(screen)?"char":screen)?`linear-gradient(135deg,${charClass?.color??"#7c3aed"}cc,${charClass?.color??"#9333ea"}88)`:"transparent",
+          color:[tab.id].includes(screen)||("char"===tab.id&&screen==="charEdit")?"#fff":"#475569",transition:"all 0.2s"}},
+          h('div',{style:{fontSize:17,marginBottom:1}},tab.icon),tab.label
+        ))
+      )
+    ),
+
+    // Content
+    h('div',{style:{position:"relative",zIndex:1,padding:"14px 18px 90px",overflowY:"auto"}},
+      screen==="home" && h(HomeScreen,{quests,todayCompleted,streak,totalDone,xp,lvl,todayDiary,completeQuest,setScreen,charClass,avatar}),
+      screen==="char" && h(CharScreen,{avatar,lvl,xp,totalDone,streak,charClass,todayCompleted,quests,onEdit:()=>{setCharDraft({...avatar,stats:{...avatar.stats}});setScreen("charEdit");}}),
+      screen==="quests" && h(QuestsScreen,{quests,todayCompleted,deleteQuest,setScreen}),
+      screen==="add"    && h(AddQuestScreen,{form,setForm,addQuest,setScreen,charClass}),
+      screen==="diary"  && h(DiaryScreen,{diary,todayDiary,today,setScreen,setDiaryDraft,viewEntry:e=>{setViewEntry(e);setScreen("diaryView");},exportAll:exportAllObsidian,avatar}),
+      screen==="diaryNew" && h(DiaryNewScreen,{draft:diaryDraft,setDraft:setDiaryDraft,onSave:saveDiaryEntry,onCancel:()=>setScreen("diary"),todayCompleted,quests}),
+      screen==="diaryView" && viewEntry && h(DiaryViewScreen,{entry:viewEntry,onBack:()=>setScreen("diary"),onExport:()=>exportDayToObsidian(viewEntry)}),
+      screen==="rewards" && h(RewardsScreen,{coins,rewards:REWARDS,redeemedRewards,redeemReward})
+    )
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+</script>
+</body>
+</html>
